@@ -1,0 +1,1313 @@
+{
+  "name": "Update notice",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fee3cd2d-97d5-42f7-a290-586261f5440e",
+              "leftValue": "={{ $json.body.notice_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2768,
+        -976
+      ],
+      "id": "552ec22c-d483-4dd7-93c8-c6f7643688da",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -1120,
+        -960
+      ],
+      "id": "72c32add-afda-42a5-9850-2a568c21e91e",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "update-notice-project-category",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3056,
+        -976
+      ],
+      "id": "4b39ddeb-762b-4ee9-8b62-a139422ccd63",
+      "name": "update notice project category",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "operation": "deleteTable",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_project_categories",
+          "mode": "list",
+          "cachedResultName": "notice_project_categories"
+        },
+        "deleteCommand": "delete",
+        "where": {
+          "values": [
+            {
+              "column": "notice_id",
+              "value": "={{ $json.body.notice_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2432,
+        -1248
+      ],
+      "id": "8a8de9e0-0058-4ff0-9647-9745c13b8437",
+      "name": "delete notices pc with id",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_project_categories",
+          "mode": "list",
+          "cachedResultName": "notice_project_categories"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "notice_id": "={{ $('update notice project category').item.json.body.notice_id }}",
+            "project_category_id": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "notice_id",
+              "displayName": "notice_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "project_category_id",
+              "displayName": "project_category_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1696,
+        -1248
+      ],
+      "id": "6c5c947c-e4fd-4f84-8d72-225cc1b57bce",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "project_category",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -1936,
+        -1248
+      ],
+      "id": "aafbdb5e-9ae8-4e7e-aaea-cd0d574cd671",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7a58972a-7edb-487a-b89e-6e944b1f5908",
+              "name": "project_category",
+              "value": "={{ $('update notice project category').item.json.body.project_category }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2208,
+        -1248
+      ],
+      "id": "6531a244-87d9-4f83-bfb2-a16200c5e87e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fee3cd2d-97d5-42f7-a290-586261f5440e",
+              "leftValue": "={{ $json.body.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2752,
+        -448
+      ],
+      "id": "82202bee-efb1-4bdc-8e37-d171bc2f85ca",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -1072,
+        -432
+      ],
+      "id": "eca87dac-e444-499f-8f88-37d9d36d5133",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "update-notice",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3040,
+        -448
+      ],
+      "id": "d59d0599-fc6c-456f-aa80-8fd13d7034cb",
+      "name": "update notice",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "44c1fc78-589f-4103-beb6-6a9308f98f97",
+              "leftValue": "={{ $json.body.notice_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2976,
+        352
+      ],
+      "id": "64c2b892-4884-4eaa-979c-0bace2c7acda",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "update-notice-works",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3232,
+        352
+      ],
+      "id": "1f5b317b-86e6-4b6b-94ed-c58b341f0ccb",
+      "name": "update notice works",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "works",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -2112,
+        336
+      ],
+      "id": "65928e6b-bc63-40d3-826e-9140bc7386a6",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "43215abc-c09e-45bb-ad67-65c111bff41c",
+              "leftValue": "={{ $json.tender_number }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1840,
+        336
+      ],
+      "id": "3d364c78-6340-4edd-8c89-17da846a7da4",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "operation": "deleteTable",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_works",
+          "mode": "list",
+          "cachedResultName": "notice_works"
+        },
+        "deleteCommand": "delete",
+        "where": {
+          "values": [
+            {
+              "column": "notice_id",
+              "value": "={{ $json.body.notice_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2624,
+        336
+      ],
+      "id": "4ec9c375-e093-42be-a008-d303d327ca34",
+      "name": "delete notice works with id1",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7a58972a-7edb-487a-b89e-6e944b1f5908",
+              "name": "works",
+              "value": "={{ $('update notice works').item.json.body.works }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2352,
+        336
+      ],
+      "id": "945bfee3-6bff-4da7-abfc-50bc413a460a",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_works",
+          "mode": "list",
+          "cachedResultName": "notice_works"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "price": "={{ $json.price }}",
+            "notice_id": "={{ $('update notice works').item.json.body.notice_id }}",
+            "tender_number": "={{ $json.tender_number }}",
+            "work_awarded": "={{ $json.work_awarded }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "notice_id",
+              "displayName": "notice_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tender_number",
+              "displayName": "tender_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "work_awarded",
+              "displayName": "work_awarded",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1472,
+        320
+      ],
+      "id": "9e73e16d-3a7b-4c1b-85d5-6dab97bbc2da",
+      "name": "Insert rows in a table1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "return _input.first().json.body"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2320,
+        -640
+      ],
+      "id": "5cf2d51e-f8b7-4f27-ae77-22744c214f6d",
+      "name": "Code in Python (Beta)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c4172721-e1c0-4305-9c2e-09e572bfba0f",
+              "name": "updated_at",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "include": "except",
+        "excludeFields": "source_label, works, project_category",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1952,
+        -640
+      ],
+      "id": "8deac894-b461-4ddc-8178-43b106dd0032",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notices",
+          "mode": "list",
+          "cachedResultName": "notices"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "daily_source_id",
+              "displayName": "daily_source_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "processing_status",
+              "displayName": "processing_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": true,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "COMPLETED",
+                  "value": "COMPLETED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ],
+              "removed": false
+            },
+            {
+              "id": "verification_status",
+              "displayName": "verification_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": true,
+              "options": [
+                {
+                  "name": "PENDING_REVIEW",
+                  "value": "PENDING_REVIEW"
+                },
+                {
+                  "name": "APPROVED",
+                  "value": "APPROVED"
+                },
+                {
+                  "name": "REJECTED",
+                  "value": "REJECTED"
+                },
+                {
+                  "name": "SENT",
+                  "value": "SENT"
+                }
+              ],
+              "removed": false
+            },
+            {
+              "id": "notice_image_path",
+              "displayName": "notice_image_path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ocr_text",
+              "displayName": "ocr_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "public_entity_name",
+              "displayName": "public_entity_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "publishing_date",
+              "displayName": "publishing_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "submission_date",
+              "displayName": "submission_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "organization_category",
+              "displayName": "organization_category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "district",
+              "displayName": "district",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "work_locations",
+              "displayName": "work_locations",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "array",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "public_entity_group",
+              "displayName": "public_entity_group",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "notice_category",
+              "displayName": "notice_category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reviewed_by",
+              "displayName": "reviewed_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reviewed_at",
+              "displayName": "reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "x",
+              "displayName": "x",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "y",
+              "displayName": "y",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "w",
+              "displayName": "w",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "h",
+              "displayName": "h",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "char_count",
+              "displayName": "char_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "bidfee",
+              "displayName": "bidfee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "array",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1616,
+        -640
+      ],
+      "id": "a2a2da87-ecc3-4709-a1b7-4ce34602eada",
+      "name": "Update rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "id",
+              "value": "cf43ea31-9c08-4939-a5b2-9542b943e9d4"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        16,
+        -912
+      ],
+      "id": "2ce3a9d6-82a9-4f3a-94a9-a43c7bd613af",
+      "name": "Select rows from a table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "update notice": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n:5678",
+            "user-agent": "python-requests/2.32.5",
+            "accept-encoding": "gzip, deflate",
+            "accept": "*/*",
+            "connection": "keep-alive",
+            "content-length": "9357",
+            "content-type": "application/json"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "id": "56756876-b103-4732-9cc3-4b2fff4c980a",
+            "daily_source_id": "757f4abc-ff33-494d-9322-c19b34ea9199",
+            "page_id": "2881548f-ebdf-4476-94d6-759a78a273ab",
+            "processing_status": "COMPLETED",
+            "verification_status": "REJECTED",
+            "notice_image_path": "/data/2025-12-04/Gorkhapatra/notices/2025-12-04_Gorkhapatra_3_1.jpg",
+            "ocr_text": "प्रदेश सरकार\nउद्योग, कृषि तथा सहकारी मन्त्रालय\n\nसमस्याग्रस्त सहकारी व्यवस्थापन समितिको कार्यालय\nकोशी प्रदेश, बिराटनगर\nसूचना प्रकाशित मिति: 2052/05/95\nप्रदेश सहकारी ऐन २०७६ को दफा SY को उपदफा २ बमोजिम समस्याग्रस्त घोषित अम्बे-कोशी बचत तथा ET\nसहकारी संस्था लि. इटहरी-६ सुनसरीका TST सो संस्थाबाट लिनुभएको त्रद्घण रकमको सावाँ र व्याज बुझाउन\nविभिन्न मितिमा ३५ दिने र २१ दिने सार्वजनिक सूचना प्रकाशित गर्दा समेत त्रद्घण चुक्ता गर्न नआउने क्रणी/शेयर\nसदस्यहरूलाई पुनः यो सूचना प्रकाशित गरिएको छ । | FEM नतिर्ने क्रणीहरूलाई असुलीका लागि थप प्रक्रिया अवलम्बन\nगरी क्रणको साँवा ब्याज असुल उपर गरिनेछ | साथै तपसिलका क्रणीहरूले निम्न जग्गा घितो राखी aa लिएको\nदेखिएको हुँदा यो सूचना प्रकाशित भएको मितिले ३५ दिन भित्र क्रण चुक्ता गर्न आउनु होला | उक्त सो अवधिमा पनि\nतरण चुक्ता नगरेमा यस संस्थालाई बुझाउन बाँकी साँवा ब्याज समेत उल्लेख गरी लिलामी सूचना प्रकाशन गरी घितो\nरहेको जग्गा लिलाम गरी क्रणको साँवा ब्याज असुलउपर गरिने हुँदा लिलामी प्रक्रियाबाट यहाँको इज्जत प्रतिष्ठामा\nकुनै आँच आउन गएमा यो कार्यालय जिम्मेवार नहुने व्यहोरा समेत यसै सूचनाबाट जानकारी गराइन्छ |\nतपसिलः\n१) सावित्री देवी मलाहाः सुनसरी इटहरी उपमहानगरपालिका वडा नं ८क, कि.नं. १०६०, क्षेत्रफल ०-०-६.५-० बिघा (११०.६ व.मि)\n२) चन्द्र माया दाहाल: सुनसरी भरौल नक्सा सिट नं.९ख, कि.नं. ५१८, क्षेत्रफल ०-०-१९-० बिघा (३२१.७१ व.मि)\n३) सबिता खड्का: सुनसरी पकली नक्सा सिट नं «क, कि.नं. १२९५, क्षेत्रफल ०-०-६-० बिघा (१०१.५९ व.मि)\n४) टंक प्रसाद पौडेल: टुलारी, नक्सा सिट नं.३ग, कि.नं. ५१५, क्षेत्रफल ०-०-१९-० बिघा (३२१.७१ व.मि)\n१) अनिता कुमारी लिम्बु: सुन्दरहरैचा नक्सा सिट नं. मृगौलिया Be, कि.नं. ९२, क्षेत्रफल ०-२०-२०-४ बिघा (व.मि)\n६) राम कुमार US: सुनसरी ईटहरी नक्सा सिट नं. SAR Be, कि.नं. ४२१, क्षेत्रफल ०-०-११-० बिघा (१८६.२५ व.मि)\n७) हरी प्रसाद दाहाल: सुनसरी नक्सा सिट नं. सिंगिया ८ग, कि.नं. ५१४, क्षेत्रफल ०-०-७-० बिघा (७४५.०१ व.मि\n\n",
+            "public_entity_name": null,
+            "publishing_date": "2025-12-04",
+            "submission_date": null,
+            "organization_category": null,
+            "district": null,
+            "work_locations": [],
+            "public_entity_group": null,
+            "notice_category": null,
+            "reviewed_by": "USER",
+            "reviewed_at": null,
+            "created_at": "2025-12-04T12:42:15.963Z",
+            "updated_at": "2025-12-04T12:42:42.240Z",
+            "x": 1723,
+            "y": 3289,
+            "w": 954,
+            "h": 866,
+            "char_count": 1772,
+            "bid_fee": null,
+            "source_label": "Gorkhapatra",
+            "works": [],
+            "project_category": "[]"
+          },
+          "webhookUrl": "http://localhost:5678/webhook/update-notice",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Code in Python (Beta)": [
+      {
+        "json": {
+          "id": "0cb3d030-465b-4a18-ab96-2bbab6712ee5",
+          "daily_source_id": "f3a00578-65e7-42b3-b650-40e98d4d3e34",
+          "page_id": "7cf183bf-5355-42e0-b417-b2f70ba85c61",
+          "processing_status": "COMPLETED",
+          "verification_status": "APPROVED",
+          "notice_image_path": "/data/2025-11-23/Janakpur Today/notices/2025-11-23_Janakpur Today_1_3.jpg",
+          "ocr_text": "सुरक्षित Yat\nरोकशाम गरौं\n\nनियन्त्रण Ii\n\ni छ काख\nक र\n\ni, -\nhad\n\naie\n\nपानी राख्ने भाँद्चाहरु जस्तै\nट्यांकी, ड्रम, बाटा, बाल्टिन\nआदिलाई लामखुट्टे नछिर्ने गरी |...\nwe छोपेर राखौं | साथै पानी\nजम्न सक्नो ठाइँमा पानी जन्न\nनदिन नियमित सफा गरौं |\n\nकोठा मित्र लामखुट्टे मगाउने\ngo बाल्ने र लागस्नुष्टेको\nटोकाइबाट बच्नै मलम\n\nलगाऔं |\n\nकाम ASA र पानी भरिन\n\nपूरै शरिर ढाक्ने लुगा सक्ने सामानहरु जस्तै ace,\n\nah टायर, प्लास्टिकका बस्तुहरु\nपाची जन्न नमिल्ने गरि\nविसर्जन गर्ने ।\n\nखर|विधालयको अध्याँरा\nकुना-काप्चा, जस्तै: पर्दो पछाडी,\nmesh, शौचालय मित्र,\n\nचेस्क [बेन्च मुनि आदि जस्ता\nठाउँहरूमा किटनाशक औषधि\nछर्कने गरौं |\n\nकम्तिमा हप्ताको एक पटक\nऐर कुलर, पानी ट्यांकी,\nफूलदानी, गमलामा राखिएको\nप्छेटहरू राम्ररी सफा गरौं |\n\nहामी सबै मिलेर मात्र डगी\nरोकथाम गर्न सक्छौं |\n\nSs\n\nरामगोपालापुरु नगरपालिका\nTURING SISK, मधेश प्रदेश\n",
+          "public_entity_name": "Manual Notice Entry",
+          "publishing_date": "2025-11-23",
+          "submission_date": null,
+          "organization_category": null,
+          "district": "Janakpur",
+          "work_locations": "{}",
+          "public_entity_group": 17,
+          "notice_category": 5,
+          "reviewed_by": "USER",
+          "reviewed_at": null,
+          "created_at": "2025-11-23T02:48:18.978Z",
+          "updated_at": "2025-12-13T23:39:52.767+05:45",
+          "x": null,
+          "y": null,
+          "w": null,
+          "h": null,
+          "char_count": null,
+          "bidfee": "{}",
+          "source_label": "Janakpur Today",
+          "works": [],
+          "project_category": "[{\"id\":2,\"label\":\"Bridge\"},{\"id\":14,\"label\":\"Computer \\/ Accessories\"}]"
+        }
+      }
+    ],
+    "update notice works": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n:5678",
+            "user-agent": "python-requests/2.32.5",
+            "accept-encoding": "gzip, deflate",
+            "accept": "*/*",
+            "connection": "keep-alive",
+            "content-length": "578",
+            "content-type": "application/json"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "notice_id": "cf43ea31-9c08-4939-a5b2-9542b943e9d4",
+            "works": [
+              {
+                "tender_number": "TACAO/CED/ Cleaning/106/082-83",
+                "work_awarded": "Cleaning and Maintaining International Terminal Building and Other Building Complexes Including Solid Waste Management at TIA.",
+                "price": 143000000
+              },
+              {
+                "tender_number": "TIACAO/CED/ D-Patch/07/082-83",
+                "work_awarded": "Deep Patching works at Runway, and Taxiway at TIA. (New)",
+                "price": 60000000
+              },
+              {
+                "tender_number": "TIACAO/CED/BAY/08/082-83",
+                "work_awarded": "Re-marking of 11/10 and Taxiway, and associated works at TIA.",
+                "price": 132000000
+              }
+            ]
+          },
+          "webhookUrl": "http://n8n:5678/webhook/update-notice-works",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "delete notices pc with id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update notice project category": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "delete notices pc with id": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert rows in a table": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in Python (Beta)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update notice": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "delete notice works with id1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update notice works": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "delete notice works with id1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Update rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update rows in a table": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4f80439c-3eab-4d23-b3e6-a64baf09f2d7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "Kqzxgd7mqRbQcz8U",
+  "tags": []
+}

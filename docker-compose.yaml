@@ -1,0 +1,134 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Kathmandu
+      - TZ=Asia/Kathmandu
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_RUNNERS_ENABLED=true
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=${POSTGRES_DB}
+      - DB_POSTGRESDB_USER=${POSTGRES_USER}
+      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - WEBHOOK_URL=${WEBHOOK_URL}
+      - TZ=Asia/Kathmandu
+      - DB_POSTGRESDB_TIMEZONE=Asia/Kathmandu
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./data:/data
+    networks:
+      - n8n_network
+    depends_on:
+      - postgres
+      - rabbitmq
+
+  postgres:
+    image: postgres:14
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - TZ=Asia/Kathmandu
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    command: postgres -c timezone=Asia/Kathmandu
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - n8n_network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    hostname: rabbitmq
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS}
+    ports:
+      - "5672:5672" 
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - n8n_network
+  
+  worker:
+    build: 
+      context: ./worker
+      dockerfile: Dockerfile
+    container_name: worker
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      - rabbitmq
+      - postgres
+
+    env_file:
+      - .env
+    environment:
+      - INSIDE_DOCKER=true
+      - TZ=Asia/Kathmandu
+    volumes:
+      - ./data:/data
+      - ./worker/src/worker:/app/src/worker
+    networks:
+      - n8n_network
+  
+  app:
+    build: 
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: app
+    restart: unless-stopped
+    ports:
+      - "8505:8505"
+    depends_on:
+      - rabbitmq
+      - postgres
+      - worker
+    env_file:
+      - .env
+    
+    environment:
+      - INSIDE_DOCKER=true
+      - TZ=Asia/Kathmandu
+    volumes:
+      - ./data:/data
+      - ./app/src/app:/app/src/app
+    networks:
+      - n8n_network
+
+  nginx:
+    image: nginx:latest
+    container_name: reverse_proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+    networks:
+      - n8n_network
+
+
+volumes:
+  n8n_data:
+  postgres_data:
+  rabbitmq_data:
+
+networks:
+  n8n_network:
+    driver: bridge

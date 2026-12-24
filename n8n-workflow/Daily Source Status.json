@@ -1,0 +1,521 @@
+{
+  "name": "Daily Source Status",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "processing_date",
+              "value": "={{ $json.query.date || $now.toFormat('yyyy-MM-dd')}}"
+            }
+          ]
+        },
+        "options": {
+          "outputColumns": [
+            "*"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -688,
+        -32
+      ],
+      "id": "4e37f723-86f7-4d9e-a7d6-31091d871465",
+      "name": "Select rows from a table",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        208,
+        -48
+      ],
+      "id": "ca2a5ffb-74af-45c3-9ff8-0228bc26b716",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f2bfb8d3-b504-4f5a-ba77-55d58d8eb4bf",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -464,
+        -32
+      ],
+      "id": "ff08c4f9-eead-46ad-8097-7df4aaa51b3d",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "limit": 1,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -240,
+        96
+      ],
+      "id": "37f7e777-8071-4881-a1c3-a7d45faede91",
+      "name": "Select rows from a table2",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3e9f6b85-42ed-4cd9-8b79-167af7a9e405",
+              "name": "id",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "456cd6e6-df22-4c41-b4fb-1d70e7fdd58f",
+              "name": "source_id",
+              "value": "=-1",
+              "type": "number"
+            },
+            {
+              "id": "73a4115d-7914-41ed-98e6-21c64a200cba",
+              "name": "processing_date",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "92b00819-56ab-464a-943c-a1f7f2a957f8",
+              "name": "status",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "bf5dd0c2-d577-4a21-ab8b-25f183586004",
+              "name": "total_notices",
+              "value": "=",
+              "type": "number"
+            },
+            {
+              "id": "a2e6ec61-0bd8-4c02-b090-a6dc9cc82928",
+              "name": "approved_notices",
+              "value": "=",
+              "type": "number"
+            },
+            {
+              "id": "1c4a9baa-28a6-4839-a727-ede82b66b289",
+              "name": "rejected_notices",
+              "value": "=",
+              "type": "number"
+            },
+            {
+              "id": "5a1e9e46-02bc-4bbd-98c3-358161dd5091",
+              "name": "sent_notices",
+              "value": "=",
+              "type": "number"
+            },
+            {
+              "id": "67a2fd7a-177e-4e48-9a28-f37a0a1d1578",
+              "name": "updated_at",
+              "value": "=",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        96
+      ],
+      "id": "07b6c7d0-479e-468d-8a9c-6563a04a9639",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "path": "daily-source-status",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -912,
+        -32
+      ],
+      "id": "c5347671-8da3-4c8e-a83a-4fe888cf3621",
+      "name": "get daily source status",
+      "webhookId": "bf04ce75-60e6-4e4a-9b58-867c41b8e613"
+    },
+    {
+      "parameters": {
+        "httpMethod": "PATCH",
+        "path": "daily-source-status",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -784,
+        384
+      ],
+      "id": "60a82a93-fdc6-447f-8895-6cc83f32380c",
+      "name": "get daily source status1",
+      "webhookId": "bf04ce75-60e6-4e4a-9b58-867c41b8e613"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        384
+      ],
+      "id": "a6ec68e4-8312-4119-8b7d-8af48d29c6ce",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "= {{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -496,
+        384
+      ],
+      "id": "6c2f4088-8bd6-4837-9238-1e0d7289d709",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_date",
+              "displayName": "processing_date",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": true,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "PROCESSING",
+                  "value": "PROCESSING"
+                },
+                {
+                  "name": "UNVERIFIED",
+                  "value": "UNVERIFIED"
+                },
+                {
+                  "name": "VERIFIED",
+                  "value": "VERIFIED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ]
+            },
+            {
+              "id": "total_notices",
+              "displayName": "total_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approved_notices",
+              "displayName": "approved_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rejected_notices",
+              "displayName": "rejected_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_notices",
+              "displayName": "sent_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -208,
+        384
+      ],
+      "id": "f1983f4e-c0fd-4494-a978-a5df4948ca90",
+      "name": "Update rows in a table",
+      "alwaysOutputData": true,
+      "notesInFlow": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Select rows from a table": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select rows from a table2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get daily source status": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get daily source status1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Update rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update rows in a table": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "75c59405-0562-4062-a642-664fcfb5154c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "ovmA1C5EcUhvkaGk",
+  "tags": []
+}

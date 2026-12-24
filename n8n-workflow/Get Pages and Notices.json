@@ -1,0 +1,1388 @@
+{
+  "name": "Get Pages and Notices",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "get-pages",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -448,
+        208
+      ],
+      "id": "555a13fe-34ec-400a-9d40-5d15d19344f8",
+      "name": "Get Pages",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fee3cd2d-97d5-42f7-a290-586261f5440e",
+              "leftValue": "={{ $json.query.daily_source_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        208
+      ],
+      "id": "955b4785-e557-4269-b6c3-b8cd36f1c027",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "document_pages",
+          "mode": "list",
+          "cachedResultName": "document_pages"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "daily_source_id",
+              "value": "={{ $json.query.daily_source_id }}"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "page_number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        176,
+        80
+      ],
+      "id": "b974200b-3929-4fb5-a47f-946861598abc",
+      "name": "Select pages with id",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "document_pages",
+          "mode": "list",
+          "cachedResultName": "document_pages"
+        },
+        "returnAll": true,
+        "sort": {
+          "values": [
+            {
+              "column": "page_number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        176,
+        320
+      ],
+      "id": "17ef97c5-bddf-4a05-a5e0-f64de49d183b",
+      "name": "Select all pages",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        592,
+        224
+      ],
+      "id": "3368a9a0-ab01-4c74-9c48-2f7dbb21c4ab",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fee3cd2d-97d5-42f7-a290-586261f5440e",
+              "leftValue": "={{ $json.query.page_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -208,
+        688
+      ],
+      "id": "f62b8717-817a-4170-b9d0-56f42b4274dd",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        640,
+        656
+      ],
+      "id": "15ac50d0-9ecd-4cd9-8370-9840462d59e8",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "path": "get-notices",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -464,
+        688
+      ],
+      "id": "a80c9235-ae10-4fd4-b108-1fc2daba82a6",
+      "name": "Get notices",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notices",
+          "mode": "list",
+          "cachedResultName": "notices"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "page_id",
+              "value": "={{ $json.query.page_id }}"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "created_at"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        96,
+        1264
+      ],
+      "id": "bd22ea1b-52fc-4efd-8bba-246505b6687f",
+      "name": "Select notices with id",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notices",
+          "mode": "list",
+          "cachedResultName": "notices"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "reviewed_by",
+              "condition": "!=",
+              "value": "AI"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "created_at"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        160,
+        800
+      ],
+      "id": "d5fec329-bce4-4943-af9d-54cf736c7852",
+      "name": "Select all notices",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "81113882-9891-4da8-82d2-d8492355b924",
+              "leftValue": "={{ $json.reviewed_by }}",
+              "rightValue": "AI",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        1264
+      ],
+      "id": "db6db2ed-2c76-402b-b702-46bc102f7655",
+      "name": "Filter",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fee3cd2d-97d5-42f7-a290-586261f5440e",
+              "leftValue": "={{ $json.query.notice_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        3104
+      ],
+      "id": "a0c7f422-dddb-4470-a6d8-8054985f77ca",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        848,
+        3104
+      ],
+      "id": "da71a1ae-0316-4d13-a254-10019534cc4f",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "path": "get-notice-project-category",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -576,
+        3104
+      ],
+      "id": "4c7e0cb1-3898-4f0f-ba44-2d3bbeddbc96",
+      "name": "Get project_category",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_project_categories",
+          "mode": "list",
+          "cachedResultName": "notice_project_categories"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "notice_id",
+              "value": "={{ $json.query.notice_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        272,
+        2976
+      ],
+      "id": "971ccdb5-16f9-4ac6-9faf-1e2960e20466",
+      "name": "Select notices project category with id",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "return {}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        3232
+      ],
+      "id": "89642ac1-b8eb-49f2-b7d8-c2c8b38d8b76",
+      "name": "Code in Python (Beta)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fee3cd2d-97d5-42f7-a290-586261f5440e",
+              "leftValue": "={{ $json.query.page_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -256,
+        1488
+      ],
+      "id": "6c890baa-36fc-4b34-97b5-44e501ab2eba",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        640,
+        1504
+      ],
+      "id": "8f9bb940-a8b6-4f6d-8260-b54f2ec782a0",
+      "name": "Respond to Webhook3"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notices",
+          "mode": "list",
+          "cachedResultName": "notices"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "reviewed_by",
+              "condition": "!=",
+              "value": "AI"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "created_at"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        1648
+      ],
+      "id": "4e83fd98-525c-474d-8e5b-1a61980c2ada",
+      "name": "Select all notices1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- CTE to aggregate all works for each notice into a single JSONB array\nWITH notice_works_agg AS (\n    SELECT\n        notice_id,\n        JSONB_AGG(\n            jsonb_build_object(\n                'id', id,\n                'notice_id', notice_id,\n                'tender_number', tender_number,\n                'work_awarded', work_awarded,\n                'price', price\n            ) ORDER BY created_at\n        ) AS works\n    FROM\n        notice_works\n    GROUP BY\n        notice_id\n),\n-- CTE to aggregate project categories (with their IDs and labels) for each notice\nnotice_project_categories_agg AS (\n    SELECT\n        npc.notice_id,\n        JSONB_AGG(\n            jsonb_build_object(\n                'id', pc.id,\n                'label', pc.label\n            ) ORDER BY pc.label\n        ) AS project_categories\n    FROM\n        notice_project_categories npc\n    JOIN\n        project_categories pc ON npc.project_category_id = pc.id\n    GROUP BY\n        npc.notice_id\n)\n-- Main query to fetch notice data\nSELECT\n    -- Select all columns from the notices table to keep the original IDs\n    n.*,\n    \n    -- Also select the source label for high-level context\n    s.label AS source_label,\n    \n    -- Add the aggregated JSONB data from our CTEs\n    -- Use COALESCE to return an empty array '[]' instead of NULL if no related items exist\n    COALESCE(nwa.works, '[]'::jsonb) AS works,\n    COALESCE(npca.project_categories, '[]'::jsonb) AS project_category\n\nFROM\n    notices n\n    \n-- Join to get the source label, which is often useful context\nJOIN\n    daily_source_status dss ON n.daily_source_id = dss.id\nJOIN\n    sources s ON dss.source_id = s.id\n\n-- Use LEFT JOINs for the aggregated data\nLEFT JOIN\n    notice_works_agg nwa ON n.id = nwa.notice_id\nLEFT JOIN\n    notice_project_categories_agg npca ON n.id = npca.notice_id\n\nWHERE\n    n.page_id = $1 \n    AND NOT (n.verification_status = 'REJECTED' AND n.reviewed_by = 'AI');",
+        "options": {
+          "queryReplacement": "={{ $json.query.page_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        176,
+        544
+      ],
+      "id": "97c0c79f-1078-40a5-93ec-7367808df5ba",
+      "name": "Execute a SQL query1",
+      "executeOnce": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "get-notices-norm",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -560,
+        1488
+      ],
+      "id": "7015dc7e-03c2-49a0-9799-183518842ba1",
+      "name": "Get notices norm",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fee3cd2d-97d5-42f7-a290-586261f5440e",
+              "leftValue": "={{ $json.query.notice_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -320,
+        3728
+      ],
+      "id": "e3a1d392-b6c8-4cb3-921c-4f1d78e7f5ff",
+      "name": "If4"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        816,
+        3728
+      ],
+      "id": "dd7770cf-789d-43ef-a09b-382ae4f28a89",
+      "name": "Respond to Webhook4"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "return {}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        3856
+      ],
+      "id": "5838ca96-4a60-44ff-b4bd-00417092351a",
+      "name": "Code in Python (Beta)1"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_works",
+          "mode": "list",
+          "cachedResultName": "notice_works"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "notice_id",
+              "value": "={{ $json.query.notice_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        3600
+      ],
+      "id": "db788a19-05d0-4e67-a701-03c864c37271",
+      "name": "Select notices work with id",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "get-notice-works",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -608,
+        3728
+      ],
+      "id": "a448b1f0-cec7-42c8-8519-29e0b0728379",
+      "name": "Get notice works",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_works",
+          "mode": "list",
+          "cachedResultName": "notice_works"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "notice_id": "853dcd2c-a3f3-4ecf-b25d-04e775edfd8a",
+            "tender_number": "123",
+            "work_description": "work desc",
+            "price": 1200
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "notice_id",
+              "displayName": "notice_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tender_number",
+              "displayName": "tender_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "work_description",
+              "displayName": "work_description",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1072,
+        1280
+      ],
+      "id": "35f8572a-1e7c-4f86-b395-8176f335c285",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notices",
+          "mode": "list",
+          "cachedResultName": "notices"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "daily_source_id",
+              "value": "={{ $json.query.daily_source_id }}"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "created_at"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        48,
+        2144
+      ],
+      "id": "989f6b75-19ce-4809-8daf-9646e59e61b3",
+      "name": "Select notices with id1",
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "81113882-9891-4da8-82d2-d8492355b924",
+              "leftValue": "={{ $json.reviewed_by }}",
+              "rightValue": "AI",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        2144
+      ],
+      "id": "7654817b-6a3a-4ead-a3c5-054fad570c71",
+      "name": "Filter1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        640,
+        2144
+      ],
+      "id": "c1294542-cb91-43f0-8539-60635c2fd888",
+      "name": "Respond to Webhook5"
+    },
+    {
+      "parameters": {
+        "path": "get-notices-norm-by-daily-source-id",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -304,
+        2144
+      ],
+      "id": "7d67529a-42ab-4266-95f0-e329e61684cd",
+      "name": "get-notices-norm-by-daily-source-id",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        384,
+        2544
+      ],
+      "id": "22b451e4-8905-4344-9523-e0cf0dc997da",
+      "name": "Respond to Webhook6"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- CTE to aggregate all works for each notice into a single JSONB array\nWITH notice_works_agg AS (\n    SELECT\n        notice_id,\n        JSONB_AGG(\n            jsonb_build_object(\n                'id', id,\n                'notice_id', notice_id,\n                'tender_number', tender_number,\n                'work_awarded', work_awarded,\n                'price', price\n            ) ORDER BY created_at\n        ) AS works\n    FROM\n        notice_works\n    GROUP BY\n        notice_id\n),\n-- CTE to aggregate project categories (with their IDs and labels) for each notice\nnotice_project_categories_agg AS (\n    SELECT\n        npc.notice_id,\n        JSONB_AGG(\n            jsonb_build_object(\n                'id', pc.id,\n                'label', pc.label\n            ) ORDER BY pc.label\n        ) AS project_categories\n    FROM\n        notice_project_categories npc\n    JOIN\n        project_categories pc ON npc.project_category_id = pc.id\n    GROUP BY\n        npc.notice_id\n)\n-- Main query to fetch notice data\nSELECT\n    -- Select all columns from the notices table to keep the original IDs\n    n.*,\n    \n    -- Also select the source label for high-level context\n    s.label AS source_label,\n    \n    -- Add the aggregated JSONB data from our CTEs\n    -- Use COALESCE to return an empty array '[]' instead of NULL if no related items exist\n    COALESCE(nwa.works, '[]'::jsonb) AS works,\n    COALESCE(npca.project_categories, '[]'::jsonb) AS project_category\n\nFROM\n    notices n\n    \n-- Join to get the source label, which is often useful context\nJOIN\n    daily_source_status dss ON n.daily_source_id = dss.id\nJOIN\n    sources s ON dss.source_id = s.id\n\n-- Use LEFT JOINs for the aggregated data\nLEFT JOIN\n    notice_works_agg nwa ON n.id = nwa.notice_id\nLEFT JOIN\n    notice_project_categories_agg npca ON n.id = npca.notice_id\n\nWHERE\n    n.daily_source_id = $1 \n    AND NOT (n.verification_status = 'REJECTED' AND n.reviewed_by = 'AI');",
+        "options": {
+          "queryReplacement": "={{ $json.query.daily_source_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        16,
+        2544
+      ],
+      "id": "70cb1eb7-da79-4574-b416-6be8bc69b376",
+      "name": "Execute a SQL query",
+      "executeOnce": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "get-notices-by-daily-source-id",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -384,
+        2544
+      ],
+      "id": "6a7b1e83-ba64-48c8-880e-8285c5937fd7",
+      "name": "get-notices-by-daily-source-id",
+      "webhookId": "16ed832a-4e4a-43ad-b84a-f1a33b8bc1bb"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get Pages": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Select pages with id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select all pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select pages with id": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select all pages": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select all notices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get notices": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select notices with id": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select all notices": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Select notices project category with id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in Python (Beta)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get project_category": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select notices project category with id": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Select notices with id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select all notices1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select all notices1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get notices norm": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4": {
+      "main": [
+        [
+          {
+            "node": "Select notices work with id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in Python (Beta)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select notices work with id": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get notice works": {
+      "main": [
+        [
+          {
+            "node": "If4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select notices with id1": {
+      "main": [
+        [
+          {
+            "node": "Filter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-notices-norm-by-daily-source-id": {
+      "main": [
+        [
+          {
+            "node": "Select notices with id1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-notices-by-daily-source-id": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2d5e57e1-f769-4790-bc71-c3c5f0ae785e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "DVvjEQ9xkJC4jTYa",
+  "tags": []
+}

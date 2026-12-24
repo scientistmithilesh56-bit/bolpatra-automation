@@ -1,0 +1,4120 @@
+{
+  "name": "1. Scrapping Schedule",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        -2112
+      ],
+      "id": "3de5b046-296c-432d-835f-c3a62f615936",
+      "name": "When clicking ‘Execute workflow’",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- This query finds all sources that should be scraped RIGHT NOW.\n-- It takes one parameter: the current run time (e.g., '05:00').\n\nSELECT * FROM sources\nWHERE\n    -- Rule 1: Skip sources that are globally marked 'to_skip = true'.\n    -- (Matches: if info.get(\"skip\"): continue)\n    to_skip = false;\n\n-- AND\n--     -- Rule 2: Handle time-based skipping. Only run jobs scheduled for this time or earlier.\n--     -- The default time is '05:00'.\n--     -- (Matches: if t := info.get(\"time\", False): ... if datetime.now().time() <= ...)\n--     (\n--         -- It's a match if the source's scrap_time is the current run_time\n--         scrap_time = '{{ $now.toFormat(\"HH:mm\") }}'\n--         OR\n--         -- OR it's a default job (scrap_time is NULL) and this is the default run ('05:00')\n--         (scrap_time IS NULL AND '{{ $now.toFormat(\"HH:mm\") }}' = '05:00')\n--     )\n\n-- AND\n--     -- Rule 3: Handle weekly papers by checking today's day name against the skip_days array.\n--     -- (Matches: if w := info.get(\"week\", None): ... if datetime.today().isocalendar()[2] != w)\n--     (\n--         -- Run if skip_days is not defined\n--         skip_days IS NULL\n--         OR\n--         -- OR if today's weekday name is NOT in the skip_days JSON array.\n--         -- TO_CHAR(NOW(), 'FMDay') -> 'Monday', 'Tuesday', etc.\n--         -- The `?` operator checks if the right-hand string exists as a top-level key/element in the left-hand JSONB.\n--         NOT (skip_days ? TO_CHAR(NOW(), 'FMDay'))\n--     )\n\n-- AND\n--     -- Rule 4: Do not run if it has already been successfully scraped or manually uploaded today.\n--     -- (Matches: if pdf_path.exists(): continue)\n--     id NOT IN (\n--         SELECT source_id\n--         FROM pdf_documents\n--         WHERE\n--             source_id IS NOT NULL\n--             AND created_at >= CURRENT_DATE -- 'CURRENT_DATE' gets today at midnight\n--             AND scrape_status IN ('SUCCESS', 'MANUAL_UPLOAD')\n--     );",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        128,
+        -2208
+      ],
+      "id": "d4cca5be-7b21-40e6-855d-7c41d9996775",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "to_skip",
+              "value": "false"
+            },
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1760,
+        -2688
+      ],
+      "id": "a78eff3c-b88d-42e4-8dcf-0ebe9c9aa8d1",
+      "name": "Select rows from a table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "limit": 4,
+        "where": {
+          "values": [
+            {
+              "column": "to_skip",
+              "value": "false"
+            },
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "is_delayed_scrap",
+              "value": "false"
+            },
+            {
+              "column": "id",
+              "value": "9"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1760,
+        -2496
+      ],
+      "id": "98d3d8d9-37e4-4114-9675-a1abc52b0fce",
+      "name": "Select rows from a table1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "to_skip",
+              "value": "false"
+            },
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "is_delayed_scrap",
+              "value": "true"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1760,
+        -2272
+      ],
+      "id": "478e9a69-7973-451d-ba0a-3d4c64923713",
+      "name": "Select rows from a table2",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "queue": "PIPELINE",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rabbitmq",
+      "typeVersion": 1.1,
+      "position": [
+        -704,
+        -2496
+      ],
+      "id": "ad429f65-7976-4f94-acf3-4cc77c41ef5c",
+      "name": "RabbitMQ",
+      "credentials": {
+        "rabbitmq": {
+          "id": "fyakvcwUldiuc0kZ",
+          "name": "RabbitMQ account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "PENDING",
+            "processing_date": "={{$now.toFormat('yyyy-MM-dd')}}",
+            "source_id": "={{ $json.id }}"
+          },
+          "matchingColumns": [
+            "source_id",
+            "processing_date"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "processing_date",
+              "displayName": "processing_date",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": false,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "PROCESSING",
+                  "value": "PROCESSING"
+                },
+                {
+                  "name": "UNVERIFIED",
+                  "value": "UNVERIFIED"
+                },
+                {
+                  "name": "VERIFIED",
+                  "value": "VERIFIED"
+                }
+              ]
+            },
+            {
+              "id": "total_notices",
+              "displayName": "total_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "approved_notices",
+              "displayName": "approved_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "rejected_notices",
+              "displayName": "rejected_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "sent_notices",
+              "displayName": "sent_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1296,
+        -2496
+      ],
+      "id": "54cf9c7e-ce95-45ce-bb28-9e9086fd9890",
+      "name": "Insert or update rows in a daily_source_status",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "pdf_documents",
+          "mode": "list",
+          "cachedResultName": "pdf_documents"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        352,
+        -2208
+      ],
+      "id": "7104800f-264a-4096-87c1-1c16a7a0c300",
+      "name": "Select rows from a table4",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "deactivate",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        608,
+        -2208
+      ],
+      "id": "fe3b7c32-a843-4d5f-870f-e464a1c7ecf5",
+      "name": "Deactivate a workflow",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "to_skip",
+              "value": "false"
+            },
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2112,
+        -3152
+      ],
+      "id": "3e386eb8-9455-4ab1-852a-2e4827b8be7a",
+      "name": "Select rows from a table5",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "status",
+              "value": "FAILED"
+            },
+            {
+              "column": "processing_date",
+              "value": "={{$now.toFormat('yyyy-MM-dd')}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2112,
+        -2928
+      ],
+      "id": "05d0d73f-6a8e-49b5-b86d-03f0c3166f40",
+      "name": "Select rows from a table6",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "id",
+              "field2": "source_id"
+            }
+          ]
+        },
+        "outputDataFrom": "input1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1792,
+        -3024
+      ],
+      "id": "17c08029-fa42-4340-bf5a-982bcc9aab3e",
+      "name": "Merge",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "# Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor item in _input.all():\n  item.json.task_type = \"SCRAPE\"\nreturn _input.all()"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -976,
+        -2496
+      ],
+      "id": "c273e218-2c71-4ef5-b156-8ae590b56390",
+      "name": "Code in Python (Beta)",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "source_id",
+              "value": "={{ $json.id }}"
+            },
+            {
+              "column": "processing_date",
+              "value": "={{$now.toFormat('yyyy-MM-dd')}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -416,
+        3280
+      ],
+      "id": "b2e017d3-3c19-4d92-8c40-33be229c2acf",
+      "name": "Select rows from a table3",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -160,
+        -2144
+      ],
+      "id": "2680c851-afc8-4d47-aa9e-ffe3fe4681b3",
+      "name": "5 am1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0b7ed358-ab3e-47ce-b1ac-d335bfabef81",
+              "leftValue": "={{ $json.data[1].existing_dss }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "526ce6a3-ed32-4287-ad83-fb217d16fb37",
+              "leftValue": "={{ $json.data[1].existing_dss[0] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        3088
+      ],
+      "id": "c9edc579-9bcf-47c0-ae86-e92bc912c3a7",
+      "name": "If",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "PENDING",
+            "processing_date": "={{$now.toFormat('yyyy-MM-dd')}}",
+            "source_id": "={{ $json.id }}"
+          },
+          "matchingColumns": [
+            "source_id",
+            "processing_date"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "processing_date",
+              "displayName": "processing_date",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": false,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "PROCESSING",
+                  "value": "PROCESSING"
+                },
+                {
+                  "name": "UNVERIFIED",
+                  "value": "UNVERIFIED"
+                },
+                {
+                  "name": "VERIFIED",
+                  "value": "VERIFIED"
+                }
+              ]
+            },
+            {
+              "id": "total_notices",
+              "displayName": "total_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "approved_notices",
+              "displayName": "approved_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "rejected_notices",
+              "displayName": "rejected_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "sent_notices",
+              "displayName": "sent_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1280,
+        3072
+      ],
+      "id": "fbacf45e-f929-4491-8024-0f9dd23078f5",
+      "name": "Insert or update rows in a daily_source_status1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1088,
+        3136
+      ],
+      "id": "8d49aeee-714c-4268-93c9-0c00726fa0e5",
+      "name": "agg"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -816,
+        3136
+      ],
+      "id": "f5d3f05b-bb44-4d5a-aaf4-bdc5ac91e393",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "existing_dss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        3280
+      ],
+      "id": "f5e514bf-4447-489c-af57-dc510e787256",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        176,
+        3088
+      ],
+      "id": "c2bd7cbd-ef17-4d5a-824e-fc390f37dc5b",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        432,
+        3088
+      ],
+      "id": "616a1f70-fbea-47a9-a5ec-d545a4013463",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"dss\": {{ $json.toJsonString() }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -416,
+        3072
+      ],
+      "id": "7744d679-796b-455c-9818-5c36009796e6",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "return _input.first().json.data[0].dss"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        3072
+      ],
+      "id": "0dc3be81-c038-47d8-becf-8fd177edd157",
+      "name": "Code in Python (Beta)1"
+    },
+    {
+      "parameters": {
+        "queue": "PIPELINE",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rabbitmq",
+      "typeVersion": 1.1,
+      "position": [
+        1824,
+        3072
+      ],
+      "id": "466072d1-462b-43a0-a40a-0a5ae22d992d",
+      "name": "RabbitMQ1",
+      "credentials": {
+        "rabbitmq": {
+          "id": "fyakvcwUldiuc0kZ",
+          "name": "RabbitMQ account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "# Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor item in _input.all():\n  item.json.task_type = \"SCRAPE\"\nreturn _input.all()"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        3072
+      ],
+      "id": "d89399f1-3ddb-4a33-8301-41fb34e9330c",
+      "name": "Code in Python (Beta)2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1888,
+        3392
+      ],
+      "id": "581b2a22-b629-4841-a9db-0f057676a1b6",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        3360
+      ],
+      "id": "41e3ce72-e961-4936-8228-5f134951f843",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "limit": 1,
+        "sort": {
+          "values": [
+            {
+              "column": "processing_date",
+              "direction": "DESC"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1168,
+        -1776
+      ],
+      "id": "fb1ea90e-06c5-4966-8854-14e1bdc29cb6",
+      "name": "Select rows from a table8",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "deleteTable",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "deleteCommand": "delete",
+        "where": {
+          "values": [
+            {
+              "column": "id",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -960,
+        -1776
+      ],
+      "id": "1d16a473-e33c-434e-841e-cb5e46f78e21",
+      "name": "Delete table or rows",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 1,
+              "triggerAtMinute": 50
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2416,
+        -2416
+      ],
+      "id": "333027e0-2d52-403b-a3a8-d8ca49cb09cd",
+      "name": "Schedule: 05:00AM1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -480,
+        -1968
+      ],
+      "id": "a5bd0ea4-d156-48e1-ae28-66733be394b0",
+      "name": "Select rows from a table7",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2432,
+        -2240
+      ],
+      "id": "2b9a47a4-dc30-433f-b14f-806c8da220a9",
+      "name": "Schedule: 05:00AM2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2432,
+        -2048
+      ],
+      "id": "26c3c5ea-774b-46d6-b0f3-156f09b2b421",
+      "name": "Schedule: 10:00AM1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "to_skip",
+              "value": "false"
+            },
+            {
+              "column": "is_delayed_scrap",
+              "value": "false"
+            },
+            {
+              "column": "skip_days",
+              "condition": "IS NULL"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2160,
+        -2240
+      ],
+      "id": "d1ea0c36-6ace-4cd1-a3a0-52c56e2b2570",
+      "name": "5 am2",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "to_skip",
+              "value": "false"
+            },
+            {
+              "column": "is_delayed_scrap",
+              "value": "true"
+            },
+            {
+              "column": "skip_days",
+              "condition": "IS NULL"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2160,
+        -2048
+      ],
+      "id": "2f070d42-9b41-495e-9b3c-083fce7813b5",
+      "name": "8 20 am1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "to_skip",
+              "value": "false"
+            },
+            {
+              "column": "id",
+              "value": "63"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2160,
+        -1856
+      ],
+      "id": "0921cddc-d649-488e-af08-16ad2104b263",
+      "name": "Sanghu News1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "to_skip",
+              "value": "false"
+            },
+            {
+              "column": "id",
+              "value": "27"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2160,
+        -1664
+      ],
+      "id": "f42ed5e1-bd52-4d7c-8043-0cb9091b98f6",
+      "name": "Jana Astha1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2432,
+        -1856
+      ],
+      "id": "7b5d6b74-7754-4d2e-b043-2444fe9a0069",
+      "name": "Monday1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                3
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2432,
+        -1664
+      ],
+      "id": "e1a05534-ccce-4f11-a49e-822ea0f7dfc5",
+      "name": "Wednesday1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "6"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3584,
+        1312
+      ],
+      "id": "44a6c67c-2666-4b94-b68e-2b56ab7d7db9",
+      "name": "Arthik",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6,
+              "triggerAtMinute": 45
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3840,
+        1792
+      ],
+      "id": "00b9bef8-3042-4c11-a4a0-e3b3452c5f52",
+      "name": "Schedule: 06:45 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3856,
+        1312
+      ],
+      "id": "dab8cfea-8976-4e54-a8e9-21bb9bb46e72",
+      "name": "Schedule: 06:30 AM"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6,
+              "triggerAtMinute": 40
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3856,
+        1568
+      ],
+      "id": "a5149060-a3af-446b-950a-f63e307cef5b",
+      "name": "Schedule: 06:40 AM"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "37"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3568,
+        1792
+      ],
+      "id": "22217901-1ad8-4b6b-895b-30b857526699",
+      "name": "Madhyanha",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "22"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3552,
+        2000
+      ],
+      "id": "5206cc66-1e93-4d33-b543-92c43526129b",
+      "name": "Himalaya Nepali",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6,
+              "triggerAtMinute": 55
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3824,
+        2240
+      ],
+      "id": "0856683c-0502-4f22-ae88-b3f8f840b860",
+      "name": "Schedule: 06:55 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "53"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3552,
+        2240
+      ],
+      "id": "031b9958-2057-4276-8a33-4b455c476685",
+      "name": "Purwanchal Daily",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "59"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3520,
+        2464
+      ],
+      "id": "778f8bca-e23c-4d67-9fe7-386b067f3886",
+      "name": "Rising Nepal",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3792,
+        2464
+      ],
+      "id": "1f86302a-6311-473f-a052-1f79e79682eb",
+      "name": "Schedule: 07:00 AM"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7,
+              "triggerAtMinute": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3792,
+        2672
+      ],
+      "id": "7fa6c4eb-a029-4693-8cbe-6b39b43194ef",
+      "name": "Schedule: 07:15 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "9"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3520,
+        2672
+      ],
+      "id": "daf5cb42-35dd-4ebf-a268-f805b1b538cf",
+      "name": "Butwal Today",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "3"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3520,
+        2864
+      ],
+      "id": "cc95290f-4771-4a05-921a-9802de8734c0",
+      "name": "Adarsha Samaj",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7,
+              "triggerAtMinute": 50
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3792,
+        2864
+      ],
+      "id": "e913e41d-20f9-41ed-b00b-7b5dd1e8b834",
+      "name": "Schedule: 07:50 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3776,
+        3056
+      ],
+      "id": "85559c75-9b7b-44f1-9976-f1aedd3fa97e",
+      "name": "Schedule: 08:00 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "64"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3504,
+        3056
+      ],
+      "id": "f206407f-ad23-43f9-8d3c-d622ab15a322",
+      "name": "Sourya Dainik",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "30"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3488,
+        3264
+      ],
+      "id": "ec4087d4-e16a-4d06-b94e-c4159aba5a4a",
+      "name": "Kantipur",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3760,
+        3264
+      ],
+      "id": "04e5699e-cd98-4a69-a7d1-ecb81dde8372",
+      "name": "Schedule: 08:10 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "32"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3488,
+        3456
+      ],
+      "id": "176b953e-4a45-4b6a-a37e-17f25ba5ac86",
+      "name": "Kathmandu Post",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3760,
+        3456
+      ],
+      "id": "f33bed9c-0722-40c5-85b2-d5829918b891",
+      "name": "Schedule: 08:15 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "25"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3488,
+        3648
+      ],
+      "id": "4c0a230b-bdf0-4bcf-897c-cbb49dbd5b0d",
+      "name": "Jaleshwor Today",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3760,
+        3648
+      ],
+      "id": "a7718b33-e1a2-47a9-bfdc-b7f2ec6466b5",
+      "name": "Schedule: 08:20 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "29"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3472,
+        3856
+      ],
+      "id": "08837f02-a212-440a-964d-9fc936ceef9a",
+      "name": "Janakpur Today",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 25
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3744,
+        3856
+      ],
+      "id": "989461df-020a-4334-82ed-f73c924f91fc",
+      "name": "Schedule: 08:25 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "70"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3456,
+        4064
+      ],
+      "id": "7e2e29e1-62b0-43cc-ace6-15f3306e7955",
+      "name": "Pokharapatra",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3728,
+        4064
+      ],
+      "id": "af9a9a35-22f2-4ab3-b7eb-b96b38627638",
+      "name": "Schedule: 08:30 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "28"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3440,
+        4288
+      ],
+      "id": "6198b9bd-7152-433a-a7a1-500df70682de",
+      "name": "Jana Sawal",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 35
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3728,
+        4288
+      ],
+      "id": "8d42a0c7-b5a8-40d9-87be-683797ddd058",
+      "name": "Schedule: 08:35 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "60"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3456,
+        4496
+      ],
+      "id": "9d4c8370-1cc0-4b55-ace6-a1e30a21e53b",
+      "name": "Sajha Kura Dainik",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 55
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3744,
+        4496
+      ],
+      "id": "4f72f7f1-9ece-4e67-808a-9868be98d6c1",
+      "name": "Schedule: 08:55 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "54"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3440,
+        4720
+      ],
+      "id": "7bc1890c-4683-43b6-a9ba-0d229e75dd37",
+      "name": "Rajbiraj Dainik",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9,
+              "triggerAtMinute": 5
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3728,
+        4720
+      ],
+      "id": "d26b57b2-5241-4490-9021-a15b0734f141",
+      "name": "Schedule: 09:05 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9b8a1910-23c8-4675-8b6c-f756fc32029b",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 13,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "82b02a81-c145-45d1-9c69-a4d4b726d3e4",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 61,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -3280,
+        4944
+      ],
+      "id": "4bc283ab-ee60-4048-b06b-f6f8afa16764",
+      "name": "Filter1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3440,
+        4944
+      ],
+      "id": "c5f391b2-63a0-4817-9579-eb5267fc2fc7",
+      "name": "Dainik Lumbini Samadhan",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9,
+              "triggerAtMinute": 25
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3728,
+        4944
+      ],
+      "id": "bd2f72d3-30b6-4151-ba89-3d7870ad3e09",
+      "name": "Schedule: 09:25 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "50"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3424,
+        5200
+      ],
+      "id": "7c3d2cfb-ffc4-4d20-a522-9d764cab39fb",
+      "name": "Prabhab Daily",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3712,
+        5200
+      ],
+      "id": "5ab81a94-86e8-4109-a2f4-4566d575139c",
+      "name": "Schedule: 09:30 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9b8a1910-23c8-4675-8b6c-f756fc32029b",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 31,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "82b02a81-c145-45d1-9c69-a4d4b726d3e4",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 38,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -3200,
+        5488
+      ],
+      "id": "1ab2542f-3fa3-4352-8c4b-eb21eef0decb",
+      "name": "Filter2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9,
+              "triggerAtMinute": 35
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3680,
+        5488
+      ],
+      "id": "8e433018-203c-4aab-9c56-5b7bf976a4fd",
+      "name": "Schedule: 09:35 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3392,
+        5488
+      ],
+      "id": "237f50b7-922e-40f0-bf65-e3c653db915a",
+      "name": "Karobar Mechikali",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "11"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3376,
+        5760
+      ],
+      "id": "9dab9d25-5ab3-4c07-bd7f-6dc59a25d07a",
+      "name": "Chitwan Post",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9,
+              "triggerAtMinute": 40
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3664,
+        5760
+      ],
+      "id": "07866f99-f469-4b9c-937b-76d20bad164f",
+      "name": "Schedule: 09:40 AM",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "value": "1"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3584,
+        1568
+      ],
+      "id": "92f40e83-0f30-43b5-a519-c838d4fa9619",
+      "name": "Gorkhapatra",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3824,
+        2000
+      ],
+      "id": "e72107df-9c0c-4c1f-ad1b-000036bf8706",
+      "name": "Schedule: 06:50 (8:00) AM"
+    },
+    {
+      "parameters": {
+        "queue": "PIPELINE",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rabbitmq",
+      "typeVersion": 1.1,
+      "position": [
+        -2832,
+        768
+      ],
+      "id": "15c22805-3ca4-4fb3-998c-2f4328c7ddf2",
+      "name": "RabbitMQ2",
+      "credentials": {
+        "rabbitmq": {
+          "id": "fyakvcwUldiuc0kZ",
+          "name": "RabbitMQ account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "PENDING",
+            "source_id": "={{ $json.body.id }}",
+            "processing_date": "={{ $json.body.processing_date }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_date",
+              "displayName": "processing_date",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": true,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "PROCESSING",
+                  "value": "PROCESSING"
+                },
+                {
+                  "name": "UNVERIFIED",
+                  "value": "UNVERIFIED"
+                },
+                {
+                  "name": "VERIFIED",
+                  "value": "VERIFIED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ]
+            },
+            {
+              "id": "total_notices",
+              "displayName": "total_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "approved_notices",
+              "displayName": "approved_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "rejected_notices",
+              "displayName": "rejected_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "sent_notices",
+              "displayName": "sent_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -3488,
+        768
+      ],
+      "id": "7751ff42-e2a8-4f2d-88e4-68213cdbc8ae",
+      "name": "Insert or update rows in a daily_source_status2",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "# Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor item in _input.all():\n  item.json.task_type = \"SCRAPE\"\nreturn _input.all()"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3200,
+        768
+      ],
+      "id": "68a807be-4b7b-44bc-94df-538475154def",
+      "name": "Code in Python (Beta)3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "manual-trigger",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3856,
+        768
+      ],
+      "id": "c82d67fd-0c60-4806-b655-eeb06a11d5c0",
+      "name": "Webhook",
+      "webhookId": "74835e39-e6c3-4f66-9412-98a7f876ed36"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n:5678",
+            "user-agent": "python-requests/2.32.5",
+            "accept-encoding": "gzip, deflate",
+            "accept": "*/*",
+            "connection": "keep-alive",
+            "content-length": "62",
+            "content-type": "application/json"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "id": 2,
+            "label": "Abhiyan",
+            "processing_date": "2026-01-15"
+          },
+          "webhookUrl": "http://n8n:5678/webhook/manual-trigger",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Select rows from a table": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in a daily_source_status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table1": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in a daily_source_status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table2": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in a daily_source_status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in a daily_source_status": {
+      "main": [
+        [
+          {
+            "node": "Code in Python (Beta)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table5": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table6": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in a daily_source_status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)": {
+      "main": [
+        [
+          {
+            "node": "RabbitMQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table3": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in Python (Beta)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "agg": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Select rows from a table3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)1": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in a daily_source_status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)2": {
+      "main": [
+        [
+          {
+            "node": "RabbitMQ1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in a daily_source_status1": {
+      "main": [
+        [
+          {
+            "node": "Code in Python (Beta)2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RabbitMQ1": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Operation, do nothing": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Operation, do nothing1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table8": {
+      "main": [
+        [
+          {
+            "node": "Delete table or rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 05:00AM2": {
+      "main": [
+        [
+          {
+            "node": "5 am2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 10:00AM1": {
+      "main": [
+        [
+          {
+            "node": "8 20 am1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monday1": {
+      "main": [
+        [
+          {
+            "node": "Sanghu News1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wednesday1": {
+      "main": [
+        [
+          {
+            "node": "Jana Astha1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arthik": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 06:45 AM": {
+      "main": [
+        [
+          {
+            "node": "Madhyanha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 06:30 AM": {
+      "main": [
+        [
+          {
+            "node": "Arthik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 06:40 AM": {
+      "main": [
+        [
+          {
+            "node": "Gorkhapatra",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Madhyanha": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Himalaya Nepali": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 06:55 AM": {
+      "main": [
+        [
+          {
+            "node": "Purwanchal Daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Purwanchal Daily": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rising Nepal": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 07:00 AM": {
+      "main": [
+        [
+          {
+            "node": "Rising Nepal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 07:15 AM": {
+      "main": [
+        [
+          {
+            "node": "Butwal Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Butwal Today": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 07:50 AM": {
+      "main": [
+        [
+          {
+            "node": "Adarsha Samaj",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 08:00 AM": {
+      "main": [
+        [
+          {
+            "node": "Sourya Dainik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 08:10 AM": {
+      "main": [
+        [
+          {
+            "node": "Kantipur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 08:15 AM": {
+      "main": [
+        [
+          {
+            "node": "Kathmandu Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 08:20 AM": {
+      "main": [
+        [
+          {
+            "node": "Jaleshwor Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 08:25 AM": {
+      "main": [
+        [
+          {
+            "node": "Janakpur Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 08:30 AM": {
+      "main": [
+        [
+          {
+            "node": "Pokharapatra",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 08:35 AM": {
+      "main": [
+        [
+          {
+            "node": "Jana Sawal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 08:55 AM": {
+      "main": [
+        [
+          {
+            "node": "Sajha Kura Dainik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 09:05 AM": {
+      "main": [
+        [
+          {
+            "node": "Rajbiraj Dainik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dainik Lumbini Samadhan": {
+      "main": [
+        [
+          {
+            "node": "Filter1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 09:25 AM": {
+      "main": [
+        [
+          {
+            "node": "Dainik Lumbini Samadhan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 09:30 AM": {
+      "main": [
+        [
+          {
+            "node": "Prabhab Daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 09:35 AM": {
+      "main": [
+        [
+          {
+            "node": "Karobar Mechikali",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Karobar Mechikali": {
+      "main": [
+        [
+          {
+            "node": "Filter2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 09:40 AM": {
+      "main": [
+        [
+          {
+            "node": "Chitwan Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adarsha Samaj": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sourya Dainik": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kantipur": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kathmandu Post": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jaleshwor Today": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Janakpur Today": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pokharapatra": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jana Sawal": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sajha Kura Dainik": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rajbiraj Dainik": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter1": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prabhab Daily": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter2": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chitwan Post": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gorkhapatra": {
+      "main": [
+        [
+          {
+            "node": "agg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: 06:50 (8:00) AM": {
+      "main": [
+        [
+          {
+            "node": "Himalaya Nepali",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in a daily_source_status2": {
+      "main": [
+        [
+          {
+            "node": "Code in Python (Beta)3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python (Beta)3": {
+      "main": [
+        [
+          {
+            "node": "RabbitMQ2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in a daily_source_status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cbe34569-7fc3-4eef-bc9b-f36dcec001cf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "SJxqN4lF2TlrrEtz",
+  "tags": []
+}

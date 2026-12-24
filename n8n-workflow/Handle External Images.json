@@ -1,0 +1,1061 @@
+{
+  "name": "Handle External Images",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "add-empty-page",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2384,
+        -192
+      ],
+      "id": "4f2bffe7-c254-40d7-8ddd-fcfef2f3af5c",
+      "name": "post daily source status",
+      "webhookId": "d93c1df9-8d83-4238-8e9a-eda13fe5a7f2"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -128,
+        -208
+      ],
+      "id": "098db4e9-759f-41f4-ae09-a5491897d229",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "source_id": "={{ $('post daily source status').item.json.body.id }}",
+            "processing_date": "={{ $('post daily source status').item.json.body.processing_date }}",
+            "updated_at": "={{ $now }}",
+            "status": "PROCESSING"
+          },
+          "matchingColumns": [
+            "source_id",
+            "processing_date"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "processing_date",
+              "displayName": "processing_date",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": false,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "PROCESSING",
+                  "value": "PROCESSING"
+                },
+                {
+                  "name": "UNVERIFIED",
+                  "value": "UNVERIFIED"
+                },
+                {
+                  "name": "VERIFIED",
+                  "value": "VERIFIED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ],
+              "removed": false
+            },
+            {
+              "id": "total_notices",
+              "displayName": "total_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "approved_notices",
+              "displayName": "approved_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "rejected_notices",
+              "displayName": "rejected_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "sent_notices",
+              "displayName": "sent_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1440,
+        -208
+      ],
+      "id": "6a0deadf-de3a-4643-a5a6-8d75eb7d88ec",
+      "name": "Insert or update rows in daily source status",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "document_pages",
+          "mode": "list",
+          "cachedResultName": "document_pages"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "page_number": 0,
+            "daily_source_id": "={{ $json.id }}",
+            "processing_status": "PENDING"
+          },
+          "matchingColumns": [
+            "daily_source_id",
+            "page_number"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "daily_source_id",
+              "displayName": "daily_source_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pdf_document_id",
+              "displayName": "pdf_document_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "page_number",
+              "displayName": "page_number",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_image_path",
+              "displayName": "page_image_path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "processing_status",
+              "displayName": "processing_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": false,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "COMPLETED",
+                  "value": "COMPLETED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ],
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -976,
+        -208
+      ],
+      "id": "d13652e3-49dc-47cd-a12e-64d16951b63c",
+      "name": "Insert or update rows in document_pages",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "866075ae-31db-4d7e-b41a-655f67ef64d5",
+              "leftValue": "={{ $json.body.apply_ai }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2048,
+        -192
+      ],
+      "id": "61dfacec-4c55-4656-8e3a-adedab62e81c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "source_id": "={{ $('post daily source status').item.json.body.id }}",
+            "processing_date": "={{ $('post daily source status').item.json.body.processing_date }}",
+            "updated_at": "={{ $now }}",
+            "status": "UNVERIFIED"
+          },
+          "matchingColumns": [
+            "source_id",
+            "processing_date"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "processing_date",
+              "displayName": "processing_date",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": false,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "PROCESSING",
+                  "value": "PROCESSING"
+                },
+                {
+                  "name": "UNVERIFIED",
+                  "value": "UNVERIFIED"
+                },
+                {
+                  "name": "VERIFIED",
+                  "value": "VERIFIED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ],
+              "removed": false
+            },
+            {
+              "id": "total_notices",
+              "displayName": "total_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "approved_notices",
+              "displayName": "approved_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "rejected_notices",
+              "displayName": "rejected_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "sent_notices",
+              "displayName": "sent_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -976,
+        80
+      ],
+      "id": "bb114036-6c98-45c6-8df3-d675b3db33ee",
+      "name": "Insert or update rows in daily source status1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "document_pages",
+          "mode": "list",
+          "cachedResultName": "document_pages"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "page_number": 0,
+            "daily_source_id": "={{ $json.id }}",
+            "processing_status": "COMPLETED"
+          },
+          "matchingColumns": [
+            "daily_source_id",
+            "page_number"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "daily_source_id",
+              "displayName": "daily_source_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pdf_document_id",
+              "displayName": "pdf_document_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "page_number",
+              "displayName": "page_number",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_image_path",
+              "displayName": "page_image_path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "processing_status",
+              "displayName": "processing_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": false,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "COMPLETED",
+                  "value": "COMPLETED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ],
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -576,
+        192
+      ],
+      "id": "b6277bd6-2516-4b9c-ab7a-fb88f6a2d207",
+      "name": "Insert or update rows in document_pages1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f8d3ab26-163d-4135-a754-d36c4b680d5b",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "7934d335-2f93-4827-8711-c45011fea99e",
+              "leftValue": "={{ $json.isEmpty() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1408,
+        224
+      ],
+      "id": "6d4f53b0-60ac-4841-9c01-c00d02b6f3d6",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "source_id",
+              "value": "={{ $('post daily source status').item.json.body.id }}"
+            },
+            {
+              "column": "processing_date",
+              "value": "={{ $json.body.processing_date }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1744,
+        224
+      ],
+      "id": "94a81c49-7fdd-4245-b672-80929baeb6ba",
+      "name": "Select rows from daily source status",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "daily_source_status",
+          "mode": "list",
+          "cachedResultName": "daily_source_status"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "source_id": "={{ $('post daily source status').item.json.body.id }}",
+            "processing_date": "={{ $('post daily source status').item.json.body.processing_date }}",
+            "updated_at": "={{ $now }}"
+          },
+          "matchingColumns": [
+            "source_id",
+            "processing_date"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source_id",
+              "displayName": "source_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "processing_date",
+              "displayName": "processing_date",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": false,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "PROCESSING",
+                  "value": "PROCESSING"
+                },
+                {
+                  "name": "UNVERIFIED",
+                  "value": "UNVERIFIED"
+                },
+                {
+                  "name": "VERIFIED",
+                  "value": "VERIFIED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ],
+              "removed": true
+            },
+            {
+              "id": "total_notices",
+              "displayName": "total_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "approved_notices",
+              "displayName": "approved_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "rejected_notices",
+              "displayName": "rejected_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "sent_notices",
+              "displayName": "sent_notices",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -976,
+        320
+      ],
+      "id": "29acfc0b-b7bb-4413-8550-65e6ab058ff7",
+      "name": "Insert or update rows in daily source status2",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "post daily source status": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n:5678",
+            "user-agent": "python-requests/2.32.5",
+            "accept-encoding": "gzip, deflate",
+            "accept": "*/*",
+            "connection": "keep-alive",
+            "content-length": "332",
+            "content-type": "application/json"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "id": 2,
+            "label": "Abhiyan",
+            "scrapper_function": "abhiyan",
+            "base_url": "https://abhiyandaily.com/epaperswipe",
+            "to_skip": true,
+            "skip_days": null,
+            "is_delayed_scrap": false,
+            "created_at": "2025-11-19T16:12:46.871Z",
+            "updated_at": "2025-11-19T16:12:47.036Z",
+            "processing_date": "2025-12-12",
+            "num_of_images": 1,
+            "apply_ai": false
+          },
+          "webhookUrl": "http://localhost:5678/webhook/add-empty-page",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "post daily source status": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in daily source status": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in document_pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in document_pages": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in daily source status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select rows from daily source status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in daily source status1": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in document_pages1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in document_pages1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in daily source status1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert or update rows in daily source status2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from daily source status": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in daily source status2": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in document_pages1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "20c35162-666e-4af6-8b3a-cc6504d88ee0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "YGd2c2as4Ep91qkN",
+  "tags": []
+}

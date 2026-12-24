@@ -1,0 +1,219 @@
+{
+  "name": "Get Accepted Notices",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "get-accepted-notices",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -656,
+        128
+      ],
+      "id": "b0fb0ec0-5959-4ce3-97e5-83307b1cdb41",
+      "name": "Webhook",
+      "webhookId": "80dae7cc-2fb9-44f3-a0be-969cee29b950"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    jsonb_build_object(\n        'id', n.id,\n        'public_entity_name', n.public_entity_name,\n        'publishing_date', n.publishing_date,\n        'submission_date', n.submission_date,\n        'project_category', COALESCE(\n            (\n                SELECT jsonb_agg(npc.project_category_id)\n                FROM notice_project_categories npc\n                WHERE npc.notice_id = n.id\n            ), \n            '[]'::jsonb\n        ),\n        'notice_image_path', n.notice_image_path,\n        'public_entity_group', n.public_entity_group,\n        'bidfee', n.bidfee,\n        'source', s.id_b,\n        'work_locations', COALESCE(to_jsonb(n.work_locations), '[]'::jsonb),\n        'notice_category', n.notice_category,\n        'district', n.district,\n        'works', CASE \n            WHEN n.notice_category IN (2, 3, 5, 11) THEN\n                COALESCE(\n                    (\n                        SELECT jsonb_agg(\n                            jsonb_build_object(\n                                'price', nw.price,\n                                -- Limits text to first 200 characters\n                                'work_awarded', LEFT(nw.work_awarded, 200), \n                                'tender_number', nw.tender_number\n                            )\n                        )\n                        FROM notice_works nw\n                        WHERE nw.notice_id = n.id\n                    ), \n                    '[]'::jsonb\n                )\n            ELSE '[]'::jsonb\n        END\n    ) AS notice_data\nFROM notices n\nJOIN daily_source_status dss ON n.daily_source_id = dss.id\nJOIN sources s ON dss.source_id = s.id\nWHERE dss.id = $1\nAND n.verification_status = 'APPROVED';\n\n\n-- WHERE  n.verification_status = 'PENDING_REVIEW';\n-- WHERE  n.verification_status = 'APPROVED';\n  \n",
+        "options": {
+          "queryReplacement": "={{ $json.query.daily_source_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d39c8b57-0b94-49d8-a507-6db2ca1ed40c",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        96
+      ],
+      "id": "3b3c2892-fc9f-4050-a100-f10c10f301f9",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "notice_data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        368,
+        96
+      ],
+      "id": "df2e3e04-2fb1-49c1-a417-ddcf7aa67cc9",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726e8962-ec80-4f91-a413-5eac3efcc709",
+              "leftValue": "={{ $json.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "fee3cd2d-97d5-42f7-a290-586261f5440e",
+              "leftValue": "={{ $json.query.daily_source_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -352,
+        128
+      ],
+      "id": "fe17ec08-45bf-4421-b677-0772d5dc96a7",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    jsonb_build_object(\n        'id', n.id,\n        'public_entity_name', n.public_entity_name,\n        'publishing_date', n.publishing_date,\n        'submission_date', n.submission_date,\n        'project_category', COALESCE(\n            (\n                SELECT jsonb_agg(npc.project_category_id)\n                FROM notice_project_categories npc\n                WHERE npc.notice_id = n.id\n            ), \n            '[]'::jsonb\n        ),\n        'notice_image_path', n.notice_image_path,\n        'public_entity_group', n.public_entity_group,\n        'bidfee', n.bidfee,\n        'source', dss.source_id,\n        'work_locations', COALESCE(to_jsonb(n.work_locations), '[]'::jsonb),\n        'notice_category', n.notice_category,\n        'district', n.district,\n        'works', COALESCE(\n            (\n                SELECT jsonb_agg(\n                    jsonb_build_object(\n                        'price', nw.price,\n                        'work_awarded', nw.work_awarded,\n                        'tender_number', nw.tender_number\n                    )\n                )\n                FROM notice_works nw\n                WHERE nw.notice_id = n.id\n            ), \n            '[]'::jsonb\n        )\n    ) AS notice_data\nFROM notices n\nJOIN daily_source_status dss ON n.daily_source_id = dss.id\nWHERE  n.verification_status = 'APPROVED';\n\n-- WHERE  n.verification_status = 'APPROVED';\n  \n  -- WHERE dss.id = 'YOUR_DAILY_SOURCE_ID_HERE'\n  -- AND n.verification_status = 'ACCEPTED';",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        256
+      ],
+      "id": "7b358e5f-bc67-45c2-9e5c-00eda362a732",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6889e8e5-faea-452b-ae27-83ca944a9e36",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "9DNcs4ugSlibbaSB",
+  "tags": []
+}

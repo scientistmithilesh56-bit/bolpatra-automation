@@ -1,0 +1,668 @@
+{
+  "name": "Get Dims",
+  "nodes": [
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        -352
+      ],
+      "id": "abd0e994-3c83-4535-b988-53eabc55ad24",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "project_categories",
+          "mode": "list",
+          "cachedResultName": "project_categories"
+        },
+        "returnAll": true,
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        288,
+        192
+      ],
+      "id": "a88f1a31-ff23-4b3a-be3b-cd4035974c7a",
+      "name": "Select rows from a table1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        192
+      ],
+      "id": "88f02b48-e303-4aff-96da-feb34455c966",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "path": "project-category",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        192
+      ],
+      "id": "8de9e1e0-218f-41a1-8d62-9eceec1b3810",
+      "name": "Get project-category",
+      "webhookId": "6300a07b-d96f-4680-97d8-d5cd84bbc90b"
+    },
+    {
+      "parameters": {
+        "path": "source",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -352
+      ],
+      "id": "073494be-cfad-4c3b-8fc7-766e9d7d19a8",
+      "name": "Get source",
+      "webhookId": "6300a07b-d96f-4680-97d8-d5cd84bbc90b"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_categories",
+          "mode": "list",
+          "cachedResultName": "notice_categories"
+        },
+        "returnAll": true,
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        288,
+        416
+      ],
+      "id": "8f80fd64-08c0-4826-b965-b7d53f917877",
+      "name": "Select rows from a table2",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        416
+      ],
+      "id": "450f9218-288f-49f0-84fc-28fd8bbc9e21",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "path": "notice-category",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        416
+      ],
+      "id": "f3785a55-0879-4c4b-8b4c-871ea10fe701",
+      "name": "Get notice-category",
+      "webhookId": "6300a07b-d96f-4680-97d8-d5cd84bbc90b"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "sort": {
+          "values": [
+            {
+              "column": "label"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        288,
+        -352
+      ],
+      "id": "198fd568-de17-41da-b01d-752c06b6031f",
+      "name": "Select from sources table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "organization_category",
+          "mode": "list",
+          "cachedResultName": "organization_category"
+        },
+        "returnAll": true,
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        288,
+        640
+      ],
+      "id": "01414183-e83a-4aab-984a-e643ff4dc348",
+      "name": "Select rows from a table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        640
+      ],
+      "id": "033033bc-8079-43d9-b269-ba2e241ab067",
+      "name": "Respond to Webhook3"
+    },
+    {
+      "parameters": {
+        "path": "organization-category",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        640
+      ],
+      "id": "774fe94c-5417-4dda-990a-60b0693a1f0f",
+      "name": "Get organization-category",
+      "webhookId": "6300a07b-d96f-4680-97d8-d5cd84bbc90b"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "estimated_cost"
+        },
+        "returnAll": true,
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        304,
+        848
+      ],
+      "id": "9410a0d8-ac34-4bba-8121-b33aebb3a60f",
+      "name": "Select rows from a table3",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        576,
+        848
+      ],
+      "id": "ba7a5cbc-0791-4002-8d71-77853cd0b75a",
+      "name": "Respond to Webhook4"
+    },
+    {
+      "parameters": {
+        "path": "estimated-cost",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        16,
+        848
+      ],
+      "id": "64a90e90-40a6-4d5c-bbdb-79e63c3e800d",
+      "name": "Get estimated-cost",
+      "webhookId": "6300a07b-d96f-4680-97d8-d5cd84bbc90b"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "public_entity_groups",
+          "mode": "list",
+          "cachedResultName": "public_entity_groups"
+        },
+        "returnAll": true,
+        "sort": {
+          "values": [
+            {
+              "column": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        320,
+        1056
+      ],
+      "id": "a6dd0f7c-6e6b-4e6d-9fa8-e39344b1227f",
+      "name": "Select rows from a table4",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        592,
+        1056
+      ],
+      "id": "eef379a6-018b-4d10-9522-3dece97999db",
+      "name": "Respond to Webhook5"
+    },
+    {
+      "parameters": {
+        "path": "public-entity-groups",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        1056
+      ],
+      "id": "3cad24e6-8b5e-4c27-8c9c-06737c5f012c",
+      "name": "Get public_entity_group",
+      "webhookId": "6300a07b-d96f-4680-97d8-d5cd84bbc90b"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        -96
+      ],
+      "id": "550f4a91-bf76-4f76-ba29-65c37d0d8aac",
+      "name": "Respond to Webhook6"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "scrapper_function",
+              "condition": "IS NOT NULL"
+            },
+            {
+              "column": "id",
+              "condition": "<",
+              "value": "100000"
+            }
+          ]
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "label"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        288,
+        -96
+      ],
+      "id": "d12b0b39-38be-479d-8526-3d59616187f6",
+      "name": "Select from sources table1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "scrap-source",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -96
+      ],
+      "id": "58d75ce6-a5c5-40b1-bdd6-b9c1bcfda04b",
+      "name": "Get sources with func",
+      "webhookId": "6300a07b-d96f-4680-97d8-d5cd84bbc90b"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Select rows from a table1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get project-category": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get source": {
+      "main": [
+        [
+          {
+            "node": "Select from sources table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get notice-category": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select from sources table": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get organization-category": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table3": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get estimated-cost": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table4": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get public_entity_group": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select from sources table1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get sources with func": {
+      "main": [
+        [
+          {
+            "node": "Select from sources table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "40a218a1-6b1a-4f3d-ae29-a6bf5e3450d4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "Dhcud7JxYIjf3vRx",
+  "tags": []
+}

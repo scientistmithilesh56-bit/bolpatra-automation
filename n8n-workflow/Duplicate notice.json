@@ -1,0 +1,759 @@
+{
+  "name": "Duplicate notice",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "duplicate-notice",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1008,
+        96
+      ],
+      "id": "5e6eea93-dd1e-497f-805b-9d7426374c1c",
+      "name": "Webhook",
+      "webhookId": "3be16419-becc-4561-943a-b4901e2690c5"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notices",
+          "mode": "list",
+          "cachedResultName": "notices"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "id",
+              "value": "={{ $json.body.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -704,
+        96
+      ],
+      "id": "dd770580-f190-4ef0-b797-0b71738dd0f6",
+      "name": "Select notice",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notices",
+          "mode": "list",
+          "cachedResultName": "notices"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "daily_source_id",
+              "displayName": "daily_source_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_status",
+              "displayName": "processing_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": true,
+              "options": [
+                {
+                  "name": "PENDING",
+                  "value": "PENDING"
+                },
+                {
+                  "name": "COMPLETED",
+                  "value": "COMPLETED"
+                },
+                {
+                  "name": "FAILED",
+                  "value": "FAILED"
+                }
+              ]
+            },
+            {
+              "id": "verification_status",
+              "displayName": "verification_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "options",
+              "canBeUsedToMatch": true,
+              "options": [
+                {
+                  "name": "PENDING_REVIEW",
+                  "value": "PENDING_REVIEW"
+                },
+                {
+                  "name": "APPROVED",
+                  "value": "APPROVED"
+                },
+                {
+                  "name": "REJECTED",
+                  "value": "REJECTED"
+                },
+                {
+                  "name": "SENT",
+                  "value": "SENT"
+                }
+              ]
+            },
+            {
+              "id": "notice_image_path",
+              "displayName": "notice_image_path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ocr_text",
+              "displayName": "ocr_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "public_entity_name",
+              "displayName": "public_entity_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publishing_date",
+              "displayName": "publishing_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submission_date",
+              "displayName": "submission_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "organization_category",
+              "displayName": "organization_category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "district",
+              "displayName": "district",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "work_locations",
+              "displayName": "work_locations",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "array",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "public_entity_group",
+              "displayName": "public_entity_group",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notice_category",
+              "displayName": "notice_category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviewed_by",
+              "displayName": "reviewed_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviewed_at",
+              "displayName": "reviewed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -160,
+        96
+      ],
+      "id": "e5155a9b-a2d4-441a-a364-1a3c638b72f0",
+      "name": "add duplicate notice",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2f8c1de7-d699-44d9-bf6e-cbb9ea8062f2",
+              "name": "created_at",
+              "value": "={{ $now }}",
+              "type": "string"
+            },
+            {
+              "id": "dee316f2-3d5d-43f8-afb4-cdd3a9ee99d0",
+              "name": "updated_at",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "include": "except",
+        "excludeFields": "id, verification_status, reviewed_by",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -432,
+        96
+      ],
+      "id": "7f3e5258-d5c8-4055-815c-34ccf94ef798",
+      "name": "Remove fields"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_project_categories",
+          "mode": "list",
+          "cachedResultName": "notice_project_categories"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "project_category_id": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "notice_id",
+              "displayName": "notice_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "project_category_id",
+              "displayName": "project_category_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        592,
+        -64
+      ],
+      "id": "ebd90bad-cc93-4260-b031-f91b75ac4343",
+      "name": "add project category",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_project_categories",
+          "mode": "list",
+          "cachedResultName": "notice_project_categories"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "notice_id",
+              "value": "={{ $('Select notice').item.json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        144,
+        -64
+      ],
+      "id": "cf2b501f-468c-405f-95cf-01aa56628c40",
+      "name": "Select rows from notice_project_category",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "92d9eb14-d256-44b8-8010-2a7358ec729e",
+              "name": "notice_id",
+              "value": "={{ $('add duplicate notice').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "71c5dc89-211d-49da-a2d6-b4ab900f2548",
+              "name": "project_category_id",
+              "value": "={{ $json.project_category_id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        368,
+        -64
+      ],
+      "id": "564676e3-fe94-4ab5-955b-86785d055d9a",
+      "name": "Fix notice id"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_works",
+          "mode": "list",
+          "cachedResultName": "notice_works"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "notice_id",
+              "value": "={{ $('Select notice').item.json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        160,
+        240
+      ],
+      "id": "ef6c9ce3-2282-42a6-9093-970b7a4bb54e",
+      "name": "Select rows from notice_project_category1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "92d9eb14-d256-44b8-8010-2a7358ec729e",
+              "name": "notice_id",
+              "value": "={{ $('add duplicate notice').item.json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "include": "except",
+        "excludeFields": "id, created_at",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        240
+      ],
+      "id": "c23f582c-2388-4e1c-8d72-89629598e8fd",
+      "name": "Fix notice id and dates"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "notice_works",
+          "mode": "list",
+          "cachedResultName": "notice_works"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "notice_id",
+              "displayName": "notice_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tender_number",
+              "displayName": "tender_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "work_awarded",
+              "displayName": "work_awarded",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        608,
+        240
+      ],
+      "id": "2cdd0d8c-5ed6-463d-a17c-5ebab05b1666",
+      "name": "add notice_work",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Remove fields": [
+      {
+        "json": {
+          "daily_source_id": "ef952d39-6347-4f2b-931c-17ed81feef69",
+          "page_id": "0268641e-e016-4aaf-be0c-6050311ef43b",
+          "processing_status": "COMPLETED",
+          "notice_image_path": "/data/2025-11-23/Himalaya Nepali/notices/2025-11-23_Himalaya Nepali_1_5.jpg",
+          "ocr_text": "हमाँलयं राष्ट्रिय दैनिक\n\nunas ahimalavatimec cam BAD chimalavatimee BAMhimalavn tHmeac\n",
+          "public_entity_name": null,
+          "publishing_date": "2025-11-22T18:15:00.000Z",
+          "submission_date": null,
+          "organization_category": null,
+          "district": null,
+          "work_locations": [],
+          "public_entity_group": null,
+          "notice_category": null,
+          "reviewed_at": "2025-11-29T16:31:47.655Z",
+          "created_at": "2025-11-29T22:32:38.904+05:45",
+          "updated_at": "2025-11-29T22:32:38.904+05:45"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Select notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select notice": {
+      "main": [
+        [
+          {
+            "node": "Remove fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "add duplicate notice": {
+      "main": [
+        [
+          {
+            "node": "Select rows from notice_project_category",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Select rows from notice_project_category1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove fields": {
+      "main": [
+        [
+          {
+            "node": "add duplicate notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from notice_project_category": {
+      "main": [
+        [
+          {
+            "node": "Fix notice id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix notice id": {
+      "main": [
+        [
+          {
+            "node": "add project category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from notice_project_category1": {
+      "main": [
+        [
+          {
+            "node": "Fix notice id and dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix notice id and dates": {
+      "main": [
+        [
+          {
+            "node": "add notice_work",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "26d7323f-6ea4-43e7-8751-b8eb60cc67a3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "3WFHGFN3GAZtx5CS",
+  "tags": []
+}

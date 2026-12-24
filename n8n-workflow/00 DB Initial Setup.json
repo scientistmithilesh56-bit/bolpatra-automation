@@ -1,0 +1,1233 @@
+{
+  "name": "00 DB Initial Setup",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -704,
+        848
+      ],
+      "id": "1c79a318-922e-4760-9126-696ab341ed67",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE TYPE daily_source_status_enum AS ENUM ('PENDING', 'PROCESSING', 'UNVERIFIED', 'VERIFIED', 'FAILED');\n\nCREATE TYPE notice_processing_status_enum AS ENUM ('PENDING', 'COMPLETED', 'FAILED');\n\nCREATE TYPE page_processing_status_enum AS ENUM ('PENDING', 'COMPLETED', 'FAILED');\n\n\nCREATE TYPE notice_verification_status_enum AS ENUM ('PENDING_REVIEW', 'APPROVED', 'REJECTED', 'SENT');\n\nCREATE TYPE scrape_status_enum AS ENUM ('PENDING', 'IN_PROGRESS', 'SUCCESS', 'FAILED', 'MANUAL_UPLOAD');\n\n-- CREATE TYPE pipeline_status_enum AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED');\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        560,
+        176
+      ],
+      "id": "f785b25a-cfc2-4f76-a164-4a1d458a92dc",
+      "name": "ENUM TYPES (STATUSES)",
+      "alwaysOutputData": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Enable the extension to generate UUIDs\nCREATE EXTENSION IF NOT EXISTS \"pgcrypto\";",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        400,
+        64
+      ],
+      "id": "7ef93137-d69e-4ba2-b776-55fa4e7efe8b",
+      "name": "Enable UUID",
+      "alwaysOutputData": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE TABLE sources (\n    id SERIAL PRIMARY KEY,\n    label VARCHAR(255) NOT NULL UNIQUE,\n    scrapper_function VARCHAR(255),\n    base_url TEXT,\n    to_skip BOOLEAN NOT NULL DEFAULT FALSE,\n    skip_days JSONB,\n    id_b int,\n    is_delayed_scrap BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n\n\nCREATE TABLE project_categories ( id SERIAL PRIMARY KEY, label VARCHAR(255) NOT NULL UNIQUE );\nCREATE TABLE public_entity_groups ( id SERIAL PRIMARY KEY, label VARCHAR(255) NOT NULL UNIQUE );\nCREATE TABLE notice_categories ( id SERIAL PRIMARY KEY, label VARCHAR(255) NOT NULL UNIQUE );\nCREATE TABLE organization_category ( id TEXT PRIMARY KEY, label VARCHAR(255) NOT NULL UNIQUE );\nCREATE TABLE estimated_cost ( id SERIAL PRIMARY KEY, label VARCHAR(255) NOT NULL UNIQUE, bidfee INT );\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        752,
+        304
+      ],
+      "id": "2b86d920-a6d3-45b2-a95a-6d8f87389d55",
+      "name": "DIM TABLES",
+      "alwaysOutputData": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Table to track the high-level daily status for each source\nCREATE TABLE daily_source_status (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    source_id INT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,\n    processing_date DATE NOT NULL,\n    status daily_source_status_enum NOT NULL DEFAULT 'PENDING',\n    total_notices INT NOT NULL DEFAULT 0,\n    approved_notices INT NOT NULL DEFAULT 0,\n    rejected_notices INT NOT NULL DEFAULT 0,\n    sent_notices INT NOT NULL DEFAULT 0,\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    UNIQUE (source_id, processing_date)\n);\nCREATE INDEX idx_daily_source_status_date_status ON daily_source_status(processing_date, status);\n\n-- Table to track each individual scrape attempt and its resulting PDF document\nCREATE TABLE pdf_documents (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    -- source_id INT REFERENCES sources(id) ON DELETE SET NULL,\n    daily_source_id UUID UNIQUE REFERENCES daily_source_status(id) ON DELETE CASCADE, \n    pdf_file_path TEXT,\n    page_count INT,\n    scrape_status scrape_status_enum NOT NULL DEFAULT 'PENDING',\n    -- pipeline_status pipeline_status_enum NOT NULL DEFAULT 'PENDING',\n    error_message TEXT,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    processed_at TIMESTAMPTZ\n);\n\n-- Table to store information about each page of a PDF after conversion to an image\nCREATE TABLE document_pages (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    daily_source_id UUID REFERENCES daily_source_status(id) ON DELETE CASCADE,\n    pdf_document_id UUID REFERENCES pdf_documents(id) ON DELETE CASCADE,\n    page_number INT NOT NULL,\n    page_image_path TEXT,\n    marked_page_image_path TEXT,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    processing_status page_processing_status_enum NOT NULL DEFAULT 'PENDING',\n    UNIQUE (daily_source_id, page_number)\n);\n\n-- The core notices table with a UUID primary key\nCREATE TABLE notices (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    daily_source_id UUID REFERENCES daily_source_status(id) ON DELETE CASCADE, \n    page_id UUID NOT NULL REFERENCES document_pages(id) ON DELETE CASCADE,\n    -- source_id INT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,\n    processing_status notice_processing_status_enum NOT NULL DEFAULT 'PENDING',\n    verification_status notice_verification_status_enum NOT NULL DEFAULT 'PENDING_REVIEW',\n    x INTEGER,          -- X coordinate (use FLOAT if normalized 0.0-1.0)\n    y INTEGER,          -- Y coordinate\n    w INTEGER,          -- Width\n    h INTEGER,          -- Height\n    char_count INTEGER, -- Total characters in the notice\n    notice_image_path TEXT,\n    ocr_text TEXT,\n    public_entity_name VARCHAR(255),\n    publishing_date DATE,\n    submission_date TIMESTAMPTZ,\n    organization_category VARCHAR(100),\n    district VARCHAR(100),\n    work_locations text[],\n    bidfee INT[],\n    public_entity_group INT REFERENCES public_entity_groups(id),\n    notice_category INT REFERENCES notice_categories(id),\n    reviewed_by TEXT,\n    reviewed_at TIMESTAMPTZ,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\nCREATE INDEX idx_notices_work_locations_gin ON notices USING GIN (work_locations);\n-- CREATE INDEX idx_notices_source_id ON notices (source_id);\nCREATE INDEX idx_notices_daily_source_id ON notices (daily_source_id);\nCREATE INDEX idx_notices_verification_status ON notices (verification_status);\n\n\n-- Many-to-Many linking table for Project Categories, referencing a UUID\nCREATE TABLE notice_project_categories (\n    notice_id UUID NOT NULL REFERENCES notices(id) ON DELETE CASCADE,\n    project_category_id INT NOT NULL REFERENCES project_categories(id) ON DELETE CASCADE,\n    PRIMARY KEY (notice_id, project_category_id)\n);\n\n\n-- One-to-Many table for Works, with a UUID primary key\nCREATE TABLE notice_works (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    notice_id UUID NOT NULL REFERENCES notices(id) ON DELETE CASCADE,\n    tender_number VARCHAR(255),\n    work_awarded TEXT NOT NULL,\n    price NUMERIC(19, 2),\n    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\nCREATE INDEX idx_notice_works_notice_id ON notice_works(notice_id);",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        912,
+        432
+      ],
+      "id": "d3a3b632-4d54-48aa-a65c-03b7f0aac640",
+      "name": "FACT TABLES",
+      "alwaysOutputData": false,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Create the Helper Function and Triggers to auto-update 'updated_at' columns\nCREATE OR REPLACE FUNCTION trigger_set_timestamp()\nRETURNS TRIGGER AS $$\nBEGIN\n  NEW.updated_at = NOW();\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql;\n\n-- Apply the trigger to all tables that have an 'updated_at' column\nCREATE TRIGGER set_timestamp_sources\nBEFORE UPDATE ON sources\nFOR EACH ROW\nEXECUTE FUNCTION trigger_set_timestamp();\n\nCREATE TRIGGER set_timestamp_notices\nBEFORE UPDATE ON notices\nFOR EACH ROW\nEXECUTE FUNCTION trigger_set_timestamp();\n\nCREATE TRIGGER set_timestamp_daily_status\nBEFORE UPDATE ON daily_source_status\nFOR EACH ROW\nEXECUTE FUNCTION trigger_set_timestamp();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1168,
+        624
+      ],
+      "id": "df03d81b-ea23-4398-bb0d-8fd9af73b500",
+      "name": "HELPER FUNCTIONS AND TRIGGERS",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- This script will insert or update records in the 'sources' table.\n\nINSERT INTO sources (id, label, base_url, scrapper_function, to_skip, is_delayed_scrap, skip_days) VALUES\n    -- Daily Papers\n    (2, 'Abhiyan Daily', 'https://abhiyandaily.com/epaperswipe', 'abhiyan', true, false, NULL),\n    (3, 'Adarsha Samaj', 'https://www.eadarsha.com/nep/epaper', 'adarsha_samaj', false, false, NULL),\n    (6, 'Arthik', 'https://www.aarthikdainik.com/epaper/', 'arthik', false, false, NULL),\n    (9, 'Butwal Today', 'https://epaper.butwaltoday.com/', 'butwal_today', false, false, NULL),\n    (11, 'Chitwan Post', 'https://www.chitwanpost.com.np/epaper', 'chitwan_post', false, false, NULL),\n    (13, 'Dainik Lumbini', 'https://lumbinipatrika.com/epaper', 'dainik_lumbini', false, false, NULL),\n    (16, 'Dhorpatan News', 'https://dhorpatannews.com/epaper/category/epaper/', 'dhorpatan_news', false, false, NULL),\n    (1, 'Gorkhapatra', 'https://epaper.gorkhapatraonline.com/single/gorkhapatra', 'gorkhapatra', false, false, NULL),\n    (22, 'Himalayan Times Nepali', 'https://ehimalayatimes.com/epaper/', 'himalayan_times_nepali', false, false, NULL),\n    (25, 'Jaleshwor Today', 'https://www.jaleshwortoday.com/', 'jaleshwor_today', false, false, NULL),\n    (29, 'Janakpur Today', 'https://ejanakpurtoday.com/category/janakpurtoday-paper//', 'janakpur_today', false, false, NULL),\n    (28, 'Janasawal', 'https://epaper.janasawal.com/', 'janasawal', false, false, NULL),\n    (31, 'Karobar Danik', 'https://www.karobardaily.com/?post_type=e_paper#1', 'karobar_danik', false, false, NULL),\n    (38, 'Mechikali', 'https://mechikalinews.com/archives/epaper', 'mechikali', false, false, NULL),\n    (37, 'Madhyanha', 'https://madhyanhadaily.com/epaper', 'madhyanha', false, false, NULL),\n    (44, 'Majdoor Dainik', 'https://onlinemajdoor.com/?pdftype=majdoor', 'majdoor_dainik', false, false, NULL),\n    (41, 'Naya Patrika', 'https://epaper.nayapatrikadaily.com/login-page.php', 'naya_patrika', false, false, NULL),\n    (70, 'Pokhara Patra', 'https://pokharapatra.com.np', 'pokhara_patra', false, false, NULL),\n    (50, 'Prabhab Dainik', 'https://www.prabhabonline.com/epaper', 'prabhab_dainik', true, false, NULL),\n    (52, 'Prati Din', 'https://pratidindaily.com/epaper/', 'prati_din', false, false, NULL),\n    (53, 'Purwanchal Daily', 'https://purwanchaldaily.com/epaper/', 'purwanchal_daily', false, false, NULL),\n    (54, 'Rajbiraj Dainik', 'https://rajbirajdainik.com.np/epapers', 'rajbiraj_dainik', false, false, NULL),\n    (59, 'Rising Nepal', 'https://epaper.gorkhapatraonline.com/single/risingnepal', 'rising_nepal', false, false, NULL),\n    (60, 'Sajha Kura', 'https://www.sajhakuranews.com/?page_id=9150', 'sajha_kura_dainik', false, false, NULL),\n    (61, 'Samadhan', 'https://www.samadhannews.com/epapers/', 'samadhan', false, false, NULL),\n    (64, 'Sourya Dainik', 'https://www.souryaonline.com/paper', 'sourya_dainik', false, false, NULL),\n\n    -- Papers with special timing\n    (30, 'Kantipur', 'https://epaper.ekantipur.com/dashboard', 'kantipur', false, true, NULL),\n    (32, 'Kathmandu Post', 'https://epaper.ekantipur.com/dashboard', 'kathmandu_post', false, true, NULL),\n\n    -- Weekly Papers (with skip_days logic)\n    (63, 'Sanghu News', 'https://www.sanghunews.com/epaper/', 'sanghu_news', false, false, '[\"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"]'::jsonb), -- Runs on Monday (week: 1)\n    (27, 'Jana Astha', 'https://www.janaaastha.com/epaper/', 'jana_astha_national_weekly', false, false, '[\"Monday\", \"Tuesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"]'::jsonb) -- Runs on Wednesday (week: 3)\n    \n    -- ** CORRECTED IDs for formerly ID 0 sources **\n    -- (1001, 'Dhaulagiri Star National Weekly', 'https://dhorpatannews.com/epaper/category/dhaulagiri-star/', 'dhaulagiri_star_national_weekly', true, false, '[\"Monday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"]'::jsonb), -- Runs on Tuesday (week: 2)\n    -- (1002, 'Yugaawhan Daily', 'https://www.yugnews.com/category/epaper/', 'yugaawhan_daily', true, false, NULL)\n\nON CONFLICT (id) DO UPDATE SET\n    label = EXCLUDED.label,\n    base_url = EXCLUDED.base_url,\n    scrapper_function = EXCLUDED.scrapper_function,\n    to_skip = EXCLUDED.to_skip,\n    is_delayed_scrap = EXCLUDED.is_delayed_scrap,\n    skip_days = EXCLUDED.skip_days,\n    updated_at = NOW();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1376,
+        800
+      ],
+      "id": "3e6ba1d2-c9f5-4790-a2d0-38c407881c3b",
+      "name": "Init Source Table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- =================================================================\n-- == CLEANUP: DROP ALL EXISTING OBJECTS IN REVERSE ORDER        ==\n-- =================================================================\n-- Drop tables with CASCADE to remove dependent objects like foreign keys\nDROP TABLE IF EXISTS notice_works CASCADE;\nDROP TABLE IF EXISTS notice_project_categories CASCADE;\nDROP TABLE IF EXISTS notices CASCADE;\nDROP TABLE IF EXISTS document_pages CASCADE;\nDROP TABLE IF EXISTS pdf_documents CASCADE;\nDROP TABLE IF EXISTS daily_source_status CASCADE;\nDROP TABLE IF EXISTS sources CASCADE;\nDROP TABLE IF EXISTS project_categories CASCADE;\nDROP TABLE IF EXISTS public_entity_groups CASCADE;\nDROP TABLE IF EXISTS notice_categories CASCADE;\nDROP TABLE IF EXISTS organization_category CASCADE;\nDROP TABLE IF EXISTS estimated_cost CASCADE;\n\n-- Drop custom types\nDROP TYPE IF EXISTS daily_source_status_enum;\nDROP TYPE IF EXISTS notice_processing_status_enum;\nDROP TYPE IF EXISTS page_processing_status_enum;\nDROP TYPE IF EXISTS notice_verification_status_enum;\nDROP TYPE IF EXISTS scrape_status_enum;\nDROP TYPE IF EXISTS pipeline_status_enum;\n\n-- Drop the trigger function\nDROP FUNCTION IF EXISTS trigger_set_timestamp();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        208,
+        -32
+      ],
+      "id": "685791c1-00f1-493b-b39b-e5ad2208c1b6",
+      "name": "DROP EVERYTHINGS",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- This script will insert or update records in the 'sources' table.\n\nINSERT INTO sources (id, label, base_url, scrapper_function, to_skip, is_delayed_scrap, skip_days) VALUES\n    -- Daily Papers\n    (2, 'Abhiyan Daily', 'https://abhiyandaily.com/epaperswipe', 'abhiyan', true, false, NULL),\n    (3, 'Adarsha Samaj', 'https://www.eadarsha.com/nep/epaper', 'adarsha_samaj', false, false, NULL),\n    (6, 'Arthik', 'https://www.aarthikdainik.com/epaper/', 'arthik', false, false, NULL),\n    (9, 'Butwal Today', 'https://epaper.butwaltoday.com/', 'butwal_today', false, false, NULL),\n    (11, 'Chitwan Post', 'https://www.chitwanpost.com.np/epaper', 'chitwan_post', false, false, NULL),\n    (13, 'Dainik Lumbini', 'https://lumbinipatrika.com/epaper', 'dainik_lumbini', false, false, NULL),\n    (16, 'Dhorpatan News', 'https://dhorpatannews.com/epaper/category/epaper/', 'dhorpatan_news', false, false, NULL),\n    (1, 'Gorkhapatra', 'https://epaper.gorkhapatraonline.com/single/gorkhapatra', 'gorkhapatra', false, false, NULL),\n    (22, 'Himalayan Times Nepali', 'https://ehimalayatimes.com/epaper/', 'himalayan_times_nepali', false, false, NULL),\n    (25, 'Jaleshwor Today', 'https://www.jaleshwortoday.com/', 'jaleshwor_today', false, false, NULL),\n    (29, 'Janakpur Today', 'https://ejanakpurtoday.com/category/janakpurtoday-paper//', 'janakpur_today', false, false, NULL),\n    (28, 'Janasawal', 'https://epaper.janasawal.com/', 'janasawal', false, false, NULL),\n    (31, 'Karobar Danik', 'https://www.karobardaily.com/?post_type=e_paper#1', 'karobar_danik', false, false, NULL),\n    (38, 'Mechikali', 'https://mechikalinews.com/archives/epaper', 'mechikali', false, false, NULL),\n    (37, 'Madhyanha', 'https://madhyanhadaily.com/epaper', 'madhyanha', false, false, NULL),\n    (44, 'Majdoor Dainik', 'https://onlinemajdoor.com/?pdftype=majdoor', 'majdoor_dainik', false, false, NULL),\n    (41, 'Naya Patrika', 'https://epaper.nayapatrikadaily.com/login-page.php', 'naya_patrika', false, false, NULL),\n    (70, 'Pokhara Patra', 'https://pokharapatra.com.np', 'pokhara_patra', false, false, NULL),\n    (50, 'Prabhab Dainik', 'https://www.prabhabonline.com/epaper', 'prabhab_dainik', true, false, NULL),\n    (52, 'Prati Din', 'https://pratidindaily.com/epaper/', 'prati_din', false, false, NULL),\n    (53, 'Purwanchal Daily', 'https://purwanchaldaily.com/epaper/', 'purwanchal_daily', false, false, NULL),\n    (54, 'Rajbiraj Dainik', 'https://rajbirajdainik.com.np/epapers', 'rajbiraj_dainik', false, false, NULL),\n    (59, 'Rising Nepal', 'https://epaper.gorkhapatraonline.com/single/risingnepal', 'rising_nepal', false, false, NULL),\n    (60, 'Sajha Kura', 'https://www.sajhakuranews.com/?page_id=9150', 'sajha_kura_dainik', false, false, NULL),\n    (61, 'Samadhan', 'https://www.samadhannews.com/epapers/', 'samadhan', false, false, NULL),\n    (64, 'Sourya Dainik', 'https://www.souryaonline.com/paper', 'sourya_dainik', false, false, NULL),\n\n    -- Papers with special timing\n    (30, 'Kantipur', 'https://epaper.ekantipur.com/dashboard', 'kantipur', false, true, NULL),\n    (32, 'Kathmandu Post', 'https://epaper.ekantipur.com/dashboard', 'kathmandu_post', false, true, NULL),\n\n    -- Weekly Papers (with skip_days logic)\n    (63, 'Sanghu News', 'https://www.sanghunews.com/epaper/', 'sanghu_news', false, false, '[\"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"]'::jsonb), -- Runs on Monday (week: 1)\n    (27, 'Jana Astha', 'https://www.janaaastha.com/epaper/', 'jana_astha_national_weekly', false, false, '[\"Monday\", \"Tuesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"]'::jsonb) -- Runs on Wednesday (week: 3)\n    \n    -- ** CORRECTED IDs for formerly ID 0 sources **\n    -- (1001, 'Dhaulagiri Star National Weekly', 'https://dhorpatannews.com/epaper/category/dhaulagiri-star/', 'dhaulagiri_star_national_weekly', true, false, '[\"Monday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\"]'::jsonb), -- Runs on Tuesday (week: 2)\n    -- (1002, 'Yugaawhan Daily', 'https://www.yugnews.com/category/epaper/', 'yugaawhan_daily', true, false, NULL)\n\nON CONFLICT (id) DO UPDATE SET\n    label = EXCLUDED.label,\n    base_url = EXCLUDED.base_url,\n    scrapper_function = EXCLUDED.scrapper_function,\n    to_skip = EXCLUDED.to_skip,\n    is_delayed_scrap = EXCLUDED.is_delayed_scrap,\n    skip_days = EXCLUDED.skip_days,\n    updated_at = NOW();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1504,
+        976
+      ],
+      "id": "6575fa62-08db-4d7f-9ece-34f5ae6f3c0b",
+      "name": "Init Other Tables",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://admin.bolpatranepal.com/api/v1/tender_attribute",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1664,
+        1312
+      ],
+      "id": "41683403-31bb-40b4-b1da-26a0b5845d0d",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pNKp0ox5QAS4lJtI",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.source",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        864
+      ],
+      "id": "4b9ee593-2926-4f16-acb9-a1133f051ed9",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.notice_category",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        1072
+      ],
+      "id": "f78db776-6ec4-449c-adbf-f4b21efcd64a",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.project_category",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2192,
+        1312
+      ],
+      "id": "d49ff92c-d36f-4a37-83aa-78ee64ed96dc",
+      "name": "Split Out2"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.estimated_cost",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2192,
+        1520
+      ],
+      "id": "1ddbe28f-17ee-4156-b2b3-4bc9c765ce52",
+      "name": "Split Out3"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.organization_category",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2192,
+        1728
+      ],
+      "id": "9cabd109-0a22-4968-9413-218a54defe26",
+      "name": "Split Out4"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.value }}",
+            "label": "={{ $json.label }}",
+            "id_b": "={{ $json.value }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scrapper_function",
+              "displayName": "scrapper_function",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "base_url",
+              "displayName": "base_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "to_skip",
+              "displayName": "to_skip",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "skip_days",
+              "displayName": "skip_days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "id_b",
+              "displayName": "id_b",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "is_delayed_scrap",
+              "displayName": "is_delayed_scrap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2416,
+        864
+      ],
+      "id": "4fc37971-9986-43cb-ab50-ab476cbbf3b3",
+      "name": "Insert or update source table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "notice_categories"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.value }}",
+            "label": "={{ $json.label }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2416,
+        1072
+      ],
+      "id": "1044454d-7dc5-48f3-82d6-b1679277c795",
+      "name": "Insert or update notice_categories table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "project_categories",
+          "mode": "list",
+          "cachedResultName": "project_categories"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.value }}",
+            "label": "={{ $json.label }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2432,
+        1312
+      ],
+      "id": "2f0dda0c-5dab-43d1-a466-f4c8eca6f075",
+      "name": "Insert or update project_categories table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "estimated_cost",
+          "mode": "list",
+          "cachedResultName": "estimated_cost"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.value }}",
+            "label": "={{ $json.label }}",
+            "bidfee": "={{ $json.bidfee }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bidfee",
+              "displayName": "bidfee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2432,
+        1520
+      ],
+      "id": "1232f434-f260-468d-ab00-c399f46e722a",
+      "name": "Insert or update estimated_cost table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "organization_category",
+          "mode": "list",
+          "cachedResultName": "organization_category"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.value }}",
+            "label": "={{ $json.label }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2432,
+        1728
+      ],
+      "id": "e1a4de3d-618c-49e1-a28f-a9c6d411f989",
+      "name": "Insert or update rows organizational_category table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE OR REPLACE FUNCTION duplicate_notice(target_id INT) \nRETURNS SETOF notices\nAS $$\nDECLARE\n    cols text;\n    query text;\nBEGIN\n    -- Get columns\n    SELECT string_agg(quote_ident(column_name), ', ')\n    INTO cols\n    FROM information_schema.columns\n    WHERE table_name = 'notices'\n      AND table_schema = 'public'\n      AND column_name != 'id';\n\n    -- Build query\n    query := format(\n        'INSERT INTO notices (%s) SELECT %s FROM notices WHERE id = $1 RETURNING *', \n        cols, cols\n    );\n\n    RETURN QUERY EXECUTE query USING target_id;\nEND;\n$$ LANGUAGE plpgsql;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -688,
+        1312
+      ],
+      "id": "93d26198-00fb-4e1b-b1d1-0ff313a5f5cc",
+      "name": "Duplicate Notice Funtion",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "ALTER TABLE sources\nADD COLUMN id_b int;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -704,
+        1088
+      ],
+      "id": "3b7fa3e4-6679-469a-bfda-a326fbbe5a76",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.public_entity",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2192,
+        1968
+      ],
+      "id": "3e89af9d-4ab2-4ffc-bfbf-8d1bd8e4634b",
+      "name": "Split Out5"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "public_entity_groups",
+          "mode": "list",
+          "cachedResultName": "public_entity_groups"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.value }}",
+            "label": "={{ $json.label }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2432,
+        1968
+      ],
+      "id": "7e92aa44-f535-4955-8452-dff3967d4864",
+      "name": "Insert or update rows public_entity_groups",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://admin.bolpatranepal.com/api/v1/tender_attribute",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1088,
+        1600
+      ],
+      "id": "8586efd3-5580-4c01-b8ff-53e4701e8265",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pNKp0ox5QAS4lJtI",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data.source",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        2000
+      ],
+      "id": "8e61de9c-a397-4876-902e-92dcd0fbb410",
+      "name": "Split Out6"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        1824
+      ],
+      "id": "5d07d47f-53b1-4f1a-8078-a5234806ac96",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "list",
+          "cachedResultName": "sources"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.value }}",
+            "label": "={{ $json.label }}",
+            "id_b": "={{ $json.value }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scrapper_function",
+              "displayName": "scrapper_function",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "base_url",
+              "displayName": "base_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "to_skip",
+              "displayName": "to_skip",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "skip_days",
+              "displayName": "skip_days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "is_delayed_scrap",
+              "displayName": "is_delayed_scrap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            },
+            {
+              "id": "id_b",
+              "displayName": "id_b",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1584,
+        1856
+      ],
+      "id": "0f4215b1-43df-4720-ae6a-21a4431ebd67",
+      "name": "Insert or update source table1",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sources",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        656,
+        2224
+      ],
+      "id": "7877340f-b3ab-4733-808b-07b36262dda8",
+      "name": "Select rows from a table",
+      "credentials": {
+        "postgres": {
+          "id": "awsanaLwRwR5YfjU",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "DROP EVERYTHINGS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Enable UUID",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ENUM TYPES (STATUSES)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "DIM TABLES",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "FACT TABLES",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HELPER FUNCTIONS AND TRIGGERS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Init Source Table",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Init Other Tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Out2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Out3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Out4",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Out5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Insert or update source table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Insert or update notice_categories table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out2": {
+      "main": [
+        [
+          {
+            "node": "Insert or update project_categories table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out4": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows organizational_category table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out3": {
+      "main": [
+        [
+          {
+            "node": "Insert or update estimated_cost table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out5": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows public_entity_groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        []
+      ]
+    },
+    "Split Out6": {
+      "main": [
+        []
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "33f48f5d-7949-4fbb-8a42-e9b6afe824bb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f8fb8b7c9f227cabfd3532e55a910625bd5265edfac26d35ea7f1663405904ec"
+  },
+  "id": "QdWuAtDrs3iNmeT5",
+  "tags": []
+}

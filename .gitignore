@@ -1,0 +1,8 @@
+.env
+.venv/
+.vscode/
+__pycache__/
+*.jpg
+*.pdf
+*.log
+*.jpeg

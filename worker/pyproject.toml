@@ -1,0 +1,25 @@
+[project]
+name = "worker"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]==0.120.3",
+    "opencv-python>=4.12.0.88",
+    "pymupdf>=1.26.5",
+    "pytesseract>=0.3.13",
+    "openai>=2.7.1",
+    "pandas>=2.3.3",
+    "pytest-playwright<1.0.0,>=0.6.2",
+    "httpx>=0.28.1",
+    "aiohttp>=3.13.2",
+    "tabulate>=0.9.0",
+]
+
+[project.scripts]
+worker = "worker:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
