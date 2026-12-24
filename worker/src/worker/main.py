@@ -8,13 +8,19 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 import httpx
-from worker.routers import ai_router, db_router, operations_router
+from worker.routers import (
+    ai_router,
+    db_router,
+    operations_router,
+    review_router,
+)
 from worker.routers.operations import close_executor, scheduled_scraper_loop
 
 app = FastAPI()
 app.include_router(db_router)
 app.include_router(ai_router)
 app.include_router(operations_router)
+app.include_router(review_router)
 
 
 @app.on_event("startup")

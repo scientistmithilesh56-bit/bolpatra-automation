@@ -1,10 +1,11 @@
 import os
+from pathlib import Path
 
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
 st.set_page_config(
-    page_title="Bolpatra | Notice operations",
+    page_title="Bolpatra Nepal | Notice operations",
     page_icon="📰",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -16,6 +17,9 @@ except StreamlitSecretNotFoundError:
     worker_url = None
 if worker_url:
     os.environ.setdefault("WORKER_URL", str(worker_url).rstrip("/"))
+
+logo_path = Path(__file__).resolve().parent / "assets" / "bolpatra-nepal.svg"
+st.logo(str(logo_path), size="large")
 
 st.markdown(
     """
@@ -65,6 +69,14 @@ st.markdown(
             font-weight: 600;
         }
 
+        .bolpatra-footer {
+            border-top: 1px solid #e4eaf2;
+            color: #64748b;
+            margin-top: 3rem;
+            padding: 1rem 0 0.5rem;
+            text-align: center;
+        }
+
         @media (max-width: 768px) {
             .block-container {
                 padding: 1.25rem 1rem 2rem;
@@ -98,8 +110,23 @@ pg = st.navigation(
             title="Source management",
             icon=":material/settings_input_antenna:",
         ),
+        st.Page(
+            "pages/arina.py",
+            title="Arina AI",
+            icon=":material/smart_toy:",
+        ),
         # st.Page("pages/upload_notices.py", title="Upload Notices", default=False),
     ]
 )
 
 pg.run()
+
+st.markdown(
+    """
+    <footer class="bolpatra-footer">
+        <strong>Bolpatra Nepal</strong><br>
+        Made by Bolpatra Group
+    </footer>
+    """,
+    unsafe_allow_html=True,
+)

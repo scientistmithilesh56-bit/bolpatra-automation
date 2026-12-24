@@ -1,5 +1,8 @@
 import io
+import json
+import math
 import os
+import re
 import time
 from io import StringIO
 from pathlib import Path
@@ -42,6 +45,7 @@ st.markdown(
 
 
 URL = os.getenv("WORKER_URL", "http://localhost:8000/api/v1")
+REVIEW_API = f"{URL}/review"
 POSSIBLE_STATUS = ["PENDING_REVIEW", "APPROVED", "REJECTED", "SENT"]
 
 HOME = st.Page("main.py", title="Home")
@@ -250,10 +254,284 @@ def clear_submission_date(sub_date_key, sub_days_key):
     st.session_state[f"{sub_date_key}"] = None
 
 
+def review_request(method, path, **kwargs):
+    response = requests.request(
+        method, f"{REVIEW_API}/{path}", timeout=15, **kwargs
+    )
+    response.raise_for_status()
+    return response.json() if response.content else None
+
+
+def select_reviewer():
+    st.sidebar.subheader("Reviewer profile")
+    try:
+        reviewers = review_request("GET", "reviewers")
+    except requests.RequestException as error:
+        sst["reviewers"] = []
+        st.sidebar.info(
+            "Collaborative review requires the PostgreSQL review service."
+        )
+        return None, []
+    sst["reviewers"] = reviewers
+
+    if not reviewers:
+        with st.sidebar.expander("Create reviewer profile", expanded=True):
+            with st.form("create-reviewer-profile"):
+                display_name = st.text_input("Display name")
+                suggested_id = re.sub(
+                    r"[^a-z0-9_-]+", "-", display_name.lower()
+                ).strip("-")
+                reviewer_id = st.text_input(
+                    "Reviewer ID", value=suggested_id
+                )
+                if st.form_submit_button("Create profile"):
+                    try:
+                        created = review_request(
+                            "POST",
+                            "reviewers",
+                            json={
+                                "reviewer_id": reviewer_id,
+                                "display_name": display_name,
+                            },
+                        )
+                        sst["active_reviewer_id"] = created["reviewer_id"]
+                        st.rerun()
+                    except requests.RequestException as error:
+                        st.error(f"Could not create reviewer profile: {error}")
+        st.sidebar.caption(
+            "Profiles are self-selected under the shared login and are not "
+            "strong identity verification."
+        )
+        return None, reviewers
+
+    reviewer_ids = [reviewer["reviewer_id"] for reviewer in reviewers]
+    if sst.get("active_reviewer_id") not in reviewer_ids:
+        sst["active_reviewer_id"] = reviewer_ids[0]
+    selected = st.sidebar.selectbox(
+        "Working as",
+        reviewer_ids,
+        key="active_reviewer_id",
+        format_func=lambda reviewer_id: next(
+            reviewer["display_name"]
+            for reviewer in reviewers
+            if reviewer["reviewer_id"] == reviewer_id
+        ),
+    )
+    st.sidebar.caption(
+        "Shared login is in use; reviewer profiles are self-selected."
+    )
+    return selected, reviewers
+
+
+def render_review_tools(notice_id, reviewer_id, reviewers):
+    try:
+        state = review_request("GET", f"notices/{notice_id}/state")
+    except requests.RequestException as error:
+        st.error(f"Could not load review state: {error}")
+        return None
+
+    with st.expander("Review workflow", expanded=True):
+        if state:
+            st.caption(
+                f"Assigned to: {state.get('assigned_name') or 'Unassigned'} · "
+                f"Approval stage: "
+                f"{2 if state.get('second_approved_by') else 1 if state.get('first_approved_by') else 0}/2"
+            )
+            if (
+                state.get("locked_by")
+                and state["locked_by"] != reviewer_id
+            ):
+                st.warning(
+                    f"Locked by {state.get('lock_owner') or state['locked_by']}."
+                )
+        else:
+            st.caption("Not assigned; no reviewer has claimed this notice.")
+
+        locked_by_current = bool(
+            state and state.get("locked_by") == reviewer_id
+        )
+        left, right = st.columns(2)
+        if locked_by_current:
+            left.success("You hold the review lock.")
+            if right.button(
+                "Release lock", key=f"{notice_id}_release_lock"
+            ):
+                try:
+                    review_request(
+                        "DELETE",
+                        f"notices/{notice_id}/claim",
+                        params={"reviewer_id": reviewer_id},
+                    )
+                    st.rerun()
+                except requests.RequestException as error:
+                    st.error(f"Could not release the lock: {error}")
+        elif left.button("Claim notice", key=f"{notice_id}_claim"):
+            try:
+                review_request(
+                    "POST",
+                    f"notices/{notice_id}/claim",
+                    params={"reviewer_id": reviewer_id},
+                )
+                st.rerun()
+            except requests.RequestException as error:
+                st.error(f"Could not claim notice: {error}")
+
+        reviewer_ids = [item["reviewer_id"] for item in reviewers]
+        assigned = state.get("assigned_to") if state else None
+        default_assignment = (
+            reviewer_ids.index(assigned) if assigned in reviewer_ids else None
+        )
+        assigned_to = st.selectbox(
+            "Assign reviewer",
+            reviewer_ids,
+            index=default_assignment,
+            key=f"{notice_id}_assignment",
+            format_func=lambda value: next(
+                item["display_name"]
+                for item in reviewers
+                if item["reviewer_id"] == value
+            ),
+        ) if reviewer_ids else None
+        if assigned_to and st.button(
+            "Save assignment", key=f"{notice_id}_save_assignment"
+        ):
+            try:
+                review_request(
+                    "PUT",
+                    f"notices/{notice_id}/assignment",
+                    json={
+                        "reviewer_id": reviewer_id,
+                        "assigned_to": assigned_to,
+                    },
+                )
+                st.success("Reviewer assigned.")
+                st.rerun()
+            except requests.RequestException as error:
+                st.error(f"Could not assign notice: {error}")
+
+        with st.expander("Reviewer comments"):
+            try:
+                comments = review_request(
+                    "GET", f"notices/{notice_id}/comments"
+                )
+                for comment in comments:
+                    st.caption(
+                        f"{comment['display_name']} · {comment['created_at']}"
+                    )
+                    st.write(comment["comment"])
+                with st.form(f"{notice_id}_comment_form"):
+                    comment_text = st.text_area("Add comment")
+                    if st.form_submit_button("Post comment"):
+                        review_request(
+                            "POST",
+                            f"notices/{notice_id}/comments",
+                            json={
+                                "reviewer_id": reviewer_id,
+                                "comment": comment_text,
+                            },
+                        )
+                        st.rerun()
+            except requests.RequestException as error:
+                st.error(f"Could not load or save comments: {error}")
+
+        with st.expander("Version history"):
+            try:
+                versions = review_request(
+                    "GET", f"notices/{notice_id}/versions"
+                )
+                if versions:
+                    st.dataframe(
+                        pd.DataFrame(
+                            [
+                                {
+                                    "Version": version["version_no"],
+                                    "Reviewer": version["display_name"],
+                                    "Saved": version["created_at"],
+                                }
+                                for version in versions
+                            ]
+                        ),
+                        hide_index=True,
+                        width="stretch",
+                    )
+                else:
+                    st.info("No previous saved versions.")
+            except requests.RequestException as error:
+                st.error(f"Could not load version history: {error}")
+            if st.button(
+                "Undo last saved edit",
+                key=f"{notice_id}_undo",
+                disabled=not locked_by_current,
+            ):
+                try:
+                    review_request(
+                        "POST",
+                        f"notices/{notice_id}/undo",
+                        json={"reviewer_id": reviewer_id},
+                    )
+                    sst.pop(f"{notice_id}_last_saved", None)
+                    for key in list(sst.keys()):
+                        if key.startswith(f"{notice_id}_"):
+                            sst.pop(key, None)
+                    st.rerun()
+                except requests.RequestException as error:
+                    st.error(f"Could not undo the last edit: {error}")
+    return state
+
+
+def json_ready(value):
+    if isinstance(value, dict):
+        return {str(key): json_ready(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_ready(item) for item in value]
+    try:
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if hasattr(value, "item"):
+        return json_ready(value.item())
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def save_review_draft(notice, reviewer_id):
+    notice_id = notice["id"]
+    review_request(
+        "POST",
+        f"notices/{notice_id}/claim",
+        params={"reviewer_id": reviewer_id},
+    )
+    payload = json_ready(notice)
+    review_request(
+        "PUT",
+        f"notices/{notice_id}/draft",
+        json={"reviewer_id": reviewer_id, "payload": payload},
+    )
+    sst[f"{notice_id}_last_saved"] = json.dumps(
+        payload, sort_keys=True, ensure_ascii=False
+    )
+
+
 def display_notice(notice, pid):
     col1, col2 = st.columns([2, 1])
 
-    col1.image(f"{notice['notice_image_path']}", width="stretch")
+    zoom = col1.slider(
+        "Notice zoom",
+        min_value=60,
+        max_value=180,
+        value=100,
+        step=10,
+        format="%d%%",
+        key=f"{notice['id']}_zoom",
+    )
+    col1.image(
+        Image.open(notice["notice_image_path"]),
+        width=600 * zoom // 100,
+    )
     with col1.expander("OCR source text"):
         st.text(notice.get("ocr_text") or "No OCR text is available.")
 
@@ -262,6 +540,23 @@ def display_notice(notice, pid):
     with col2:
         st.write("Notice Information:")
         # st.write(notice)
+
+        reviewer_id = sst.get("active_reviewer_id")
+        reviewers = sst.get("reviewers", [])
+        review_state = (
+            render_review_tools(notice["id"], reviewer_id, reviewers)
+            if reviewer_id
+            else None
+        )
+        if review_state and review_state.get("draft_payload"):
+            notice.update(review_state["draft_payload"])
+        if (
+            review_state
+            and review_state.get("locked_by")
+            and review_state["locked_by"] != reviewer_id
+        ):
+            st.warning("This notice is read-only while another reviewer holds the lock.")
+            return
 
         ocr_confidence = notice.get("ocr_confidence")
         if isinstance(ocr_confidence, (int, float)):
@@ -656,6 +951,19 @@ def display_notice(notice, pid):
 
         notice["works"] = edited_df.to_dict(orient="records")
 
+    reviewer_id = sst.get("active_reviewer_id")
+    if reviewer_id:
+        payload = json_ready(notice)
+        signature = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+        saved_signature_key = f"{notice['id']}_last_saved"
+        if saved_signature_key not in sst:
+            sst[saved_signature_key] = signature
+        elif signature != sst[saved_signature_key]:
+            try:
+                save_review_draft(notice, reviewer_id)
+                st.toast("Changes saved automatically.")
+            except requests.RequestException as error:
+                st.error(f"Autosave failed: {error}")
 
     # st.write(notice)
 
@@ -685,26 +993,42 @@ def display_notice(notice, pid):
         notice["reviewed_by"] = "USER"
 
         try:
-            print(f"Rejected Notice: {notice}")
-            requests.post(f"{URL}/update-notice", json=notice)
+            if reviewer_id:
+                save_review_draft(notice, reviewer_id)
+                review_request(
+                    "POST",
+                    f"notices/{notice['id']}/reject",
+                    json={"reviewer_id": reviewer_id},
+                )
+                sst.pop(f"{notice['id']}_last_saved", None)
+            else:
+                response = requests.post(
+                    f"{URL}/update-notice", json=notice, timeout=15
+                )
+                response.raise_for_status()
             st.toast("Notice Rejected", icon="🔥")
             st.rerun()
-        except Exception as e:
-            st.write(f"74: Error: {repr(e)}")
+        except requests.RequestException as error:
+            st.error(f"Could not reject notice: {error}")
 
     if c3.button(
-        "Update",
+        "Save draft" if reviewer_id else "Update",
         width="stretch",
         key=f"{notice['id']}_update",
     ):
         try:
-            print(f"Approved Notice: {notice}")
-            reesponse = requests.post(f"{URL}/update-notice", json=notice)
-            reesponse.raise_for_status()
-            st.toast("Notice Updated")
+            if reviewer_id:
+                save_review_draft(notice, reviewer_id)
+                st.toast("Draft saved.")
+            else:
+                response = requests.post(
+                    f"{URL}/update-notice", json=notice, timeout=15
+                )
+                response.raise_for_status()
+                st.toast("Notice Updated")
             st.rerun()
-        except Exception as e:
-            st.write(f"Error in approving notice: {repr(e)}")
+        except requests.RequestException as error:
+            st.error(f"Could not save notice: {error}")
 
     if c4.button(
         "Approve",
@@ -716,13 +1040,28 @@ def display_notice(notice, pid):
         notice["reviewed_by"] = "USER"
 
         try:
-            print(f"Approved Notice: {notice}")
-            reesponse = requests.post(f"{URL}/update-notice", json=notice)
-            reesponse.raise_for_status()
-            st.toast("Notice Approved")
+            if reviewer_id:
+                save_review_draft(notice, reviewer_id)
+                result = review_request(
+                    "POST",
+                    f"notices/{notice['id']}/approve",
+                    json={"reviewer_id": reviewer_id},
+                )
+                sst.pop(f"{notice['id']}_last_saved", None)
+                st.toast(
+                    "Notice approved."
+                    if result["status"] == "APPROVED"
+                    else "First approval recorded; another reviewer must approve."
+                )
+            else:
+                response = requests.post(
+                    f"{URL}/update-notice", json=notice, timeout=15
+                )
+                response.raise_for_status()
+                st.toast("Notice Approved")
             st.rerun()
-        except Exception as e:
-            st.write(f"Error in approving notice: {repr(e)}")
+        except requests.RequestException as error:
+            st.error(f"Could not approve notice: {error}")
 
 
 def validate_notice(newspaper, all_pages):
@@ -798,6 +1137,10 @@ def main():
 
     if goto := st.query_params:
         st.switch_page(PAGES[goto["goto"]])
+
+    active_reviewer, reviewers = select_reviewer()
+    sst["active_reviewer_id"] = active_reviewer
+    sst["reviewers"] = reviewers
 
     if newspaper := sst.get("selected_newspaper"):
 
