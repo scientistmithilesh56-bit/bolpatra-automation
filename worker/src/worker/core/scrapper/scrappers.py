@@ -1,4 +1,5 @@
 from datetime import datetime
+from contextvars import ContextVar
 from pathlib import Path
 from worker.core.scrapper.utils import download_pdf, downloader
 import os
@@ -12,14 +13,45 @@ import time
 load_dotenv()
 IS_DOCKER = bool(os.getenv("INSIDE_DOCKER", False))
 
-date = datetime.now().strftime("%Y-%m-%d")
+_processing_date = ContextVar(
+    "scrapper_processing_date",
+    default=datetime.now().strftime("%Y-%m-%d"),
+)
 paper_dir = Path("/data") if IS_DOCKER else Path("./data")
 
 if not paper_dir.exists():
     paper_dir.mkdir()
 
-today_dir = paper_dir.joinpath(date)
+class _ProcessingDate:
+    def __str__(self):
+        return _processing_date.get()
+
+    def __format__(self, format_spec):
+        return format(_processing_date.get(), format_spec)
+
+
+class _ProcessingDirectory:
+    def __current_path(self):
+        return paper_dir / _processing_date.get()
+
+    def __getattr__(self, name):
+        return getattr(self.__current_path(), name)
+
+    def __truediv__(self, other):
+        return self.__current_path() / other
+
+
+date = _ProcessingDate()
+today_dir = _ProcessingDirectory()
 today_dir.mkdir(parents=True, exist_ok=True)
+
+
+def set_processing_date(value: str):
+    return _processing_date.set(value)
+
+
+def reset_processing_date(token) -> None:
+    _processing_date.reset(token)
 
 
 

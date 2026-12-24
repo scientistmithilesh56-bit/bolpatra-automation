@@ -26,7 +26,9 @@ logger = logging.getLogger("scrapper")
 
 def main(source: dict):
     logger.info(f"{IS_DOCKER = }")
-    date = datetime.now().strftime("%Y-%m-%d")
+    date = source.get(
+        "processing_date", datetime.now().strftime("%Y-%m-%d")
+    )
     logger.info(f"Date: {date}")
 
     label = source["label"]
@@ -43,18 +45,25 @@ def main(source: dict):
         today_dir.mkdir()
         logger.info(f"Created {today_dir}")
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=IS_DOCKER,
-            slow_mo=50,
-        )
-        context = browser.new_context()
-        page = context.new_page()
-        logger.info(f"Scraping {label}")
+    date_token = scrappers.set_processing_date(date)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                headless=IS_DOCKER,
+                slow_mo=50,
+            )
+            try:
+                context = browser.new_context()
+                page = context.new_page()
+                logger.info(f"Scraping {label}")
 
-        func = getattr(scrappers, scrapper_function)
-        pdf_path = func(page, context, label, base_url)
+                func = getattr(scrappers, scrapper_function)
+                pdf_path = func(page, context, label, base_url)
 
-        logger.info(f"Scrapped {label}")
+                logger.info(f"Scrapped {label}")
+            finally:
+                browser.close()
+    finally:
+        scrappers.reset_processing_date(date_token)
 
     return pdf_path

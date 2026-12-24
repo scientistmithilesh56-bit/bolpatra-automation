@@ -96,14 +96,6 @@ def main():
         f"{URL}/daily-source-status/?date={selected_date}"
     ).json()
 
-    response_df = pd.DataFrame(response)
-    response_df = response_df.merge(
-        sst.source_df,
-        left_on="source_id",
-        right_on="id",
-        suffixes=("", "_source"),
-    )
-
     statuses = [item.get("status", "NONE") for item in response]
     metrics = [
         ("Newspapers", len(response)),

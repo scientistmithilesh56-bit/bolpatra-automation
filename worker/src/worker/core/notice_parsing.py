@@ -1,17 +1,21 @@
 import asyncio
+import base64
 import json
+import logging
+import mimetypes
 import os
 import re
 import textwrap
 from datetime import datetime
 from pathlib import Path
-from typing import List, Literal, Optional
+from functools import lru_cache
 
 import openai
 import pandas as pd
 import requests
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
+from worker.core.operations_store import OperationsStore
 from worker.routers.database import update_notice_core
 
 data_dir = Path("/data")
@@ -19,79 +23,63 @@ data_dir = Path("/data")
 # Configure logging
 date = datetime.now().strftime("%Y-%m-%d")
 
-
-MODEL = os.getenv("MODEL")
-MODEL = "openai/gpt-5-nano"
-API_KEY = os.getenv("MODEL_API_KEY")
-MODEL_BASE_URL = os.getenv("MODEL_BASE_URL")
-
-if not all([MODEL, API_KEY]):
-    raise "Model paramter missing"
-
-
-N8N_BASE_URL = "http://n8n:5678/webhook"
-
-
-project_category = requests.get(f"{N8N_BASE_URL}/project-category").json()
-project_category_df = pd.DataFrame(project_category)
-
-notice_category = requests.get(f"{N8N_BASE_URL}/notice-category").json()
-notice_category_df = pd.DataFrame(notice_category)
-
-# organization_category = requests.get(f"{N8N_BASE_URL}/organization-category").json()
-# organization_category_df = pd.DataFrame(organization_category)
-
-estimated_cost = requests.get(f"{N8N_BASE_URL}/estimated-cost").json()
-estimated_cost_df = pd.DataFrame(estimated_cost)
-estimated_cost_df = estimated_cost_df.sort_values(by="bidfee", ascending=True)
-
-
-ProjectCategory_Sch = Literal[*((project_category_df["label"]).to_list())]
-NoticeCategory_Sch = Literal[*((notice_category_df["label"]).to_list())]
-BidFee_Sch = Literal[*((estimated_cost_df["bidfee"]).to_list())]
-
-# OrganizationCategory_Sch = Literal[
-#     *((organization_category_df["label"]).to_list())
-# ]
-
-
-
+logger = logging.getLogger("backend.ai")
+MODEL = os.getenv("MODEL", "qwen2.5vl:3b")
+API_KEY = os.getenv("MODEL_API_KEY", "ollama")
+MODEL_BASE_URL = os.getenv("MODEL_BASE_URL", "http://localhost:11434/v1")
+MODEL_FALLBACKS = [
+    item.strip()
+    for item in os.getenv("MODEL_FALLBACKS", "").split(",")
+    if item.strip() and item.strip() != MODEL
+]
+N8N_BASE_URL = os.getenv("N8N_BASE_URL", "http://n8n:5678/webhook").rstrip("/")
+project_category_df = pd.DataFrame(columns=["id", "label"])
+notice_category_df = pd.DataFrame(columns=["id", "label"])
+estimated_cost_df = pd.DataFrame(columns=["id", "bidfee", "label"])
 
 class Work(BaseModel):
-    tender_number: str
-    work_awarded: str
-    price: float
+    tender_number: str | None = None
+    work_awarded: str | None = None
+    price: float | None = None
 
 
 class NoticeData(BaseModel):
-    public_entity_name: str
-    # organization_category: OrganizationCategory_Sch
-    district: str
-    notice_category: NoticeCategory_Sch
-    project_categories: List[ProjectCategory_Sch]
-    work_locations: List[str] = []
-    bidfee: List[BidFee_Sch] = []
-    # publishing_date: Optional[str] = None
-    submission_date: Optional[str] = None
-    works: List[Work] = []
+    public_entity_name: str | None = None
+    district: str | None = None
+    notice_category: str | None = None
+    project_categories: list[str] = Field(default_factory=list)
+    work_locations: list[str] = Field(default_factory=list)
+    bidfee: list[float] = Field(default_factory=list)
+    bid_security: str | None = None
+    submission_date: str | None = None
+    eligibility_criteria: list[str] = Field(default_factory=list)
+    summary: str | None = None
+    translated_text: str | None = None
+    field_confidence: dict[str, float | None] = Field(default_factory=dict)
+    works: list[Work] = Field(default_factory=list)
+
+    @field_validator("field_confidence")
+    @classmethod
+    def validate_field_confidence(
+        cls, value: dict[str, float | None]
+    ) -> dict[str, float | None]:
+        if any(
+            score is not None and not 0 <= score <= 1
+            for score in value.values()
+        ):
+            raise ValueError("Field confidence scores must be between 0 and 1")
+        return value
 
 
 class Notice(BaseModel):
-    NoticeInfo: Optional[NoticeData] = None
-
-# print(ProjectCategory_Sch)
-# exit(1)
+    NoticeInfo: NoticeData | None = None
 
 
-if MODEL_BASE_URL:
-    client = openai.Client(
-        api_key=API_KEY,
-        base_url=MODEL_BASE_URL,
-    )
-else:
-    client = openai.Client(
-        api_key=API_KEY,
-    )
+client = openai.Client(
+    api_key=API_KEY,
+    base_url=MODEL_BASE_URL,
+    timeout=float(os.getenv("MODEL_TIMEOUT_SECONDS", "120")),
+)
 
 
 system_prompt = """\
@@ -158,6 +146,10 @@ Note:
 - Do NOT make any assumption, if any information not found then you can make it None if optional
 
 Response in JSON format
+Also include bid_security, eligibility_criteria, a concise English summary,
+translated_text, and field_confidence values between 0 and 1 for every field.
+When the image is supplied, use it to correct obvious OCR errors. Return null
+for missing values and do not infer a date you cannot convert reliably.
 """
 estimated_cost_tbl = estimated_cost_df.loc[:, ("label", "bidfee")].to_markdown(
     index=False
@@ -218,89 +210,214 @@ mock_response = """
 # print(mock_response)
 
 
-def call_model(text, today):
-    response = client.chat.completions.parse(
-        model=MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt.format(today=today)},
-            {"role": "user", "content": text},
-        ],
-        response_format=Notice,
+@lru_cache(maxsize=1)
+def load_dimensions():
+    dimensions = {}
+    for endpoint in (
+        "project-category",
+        "notice-category",
+        "estimated-cost",
+    ):
+        response = requests.get(f"{N8N_BASE_URL}/{endpoint}", timeout=10)
+        response.raise_for_status()
+        dimensions[endpoint] = response.json()
+
+    return (
+        pd.DataFrame(dimensions["project-category"]),
+        pd.DataFrame(dimensions["notice-category"]),
+        pd.DataFrame(dimensions["estimated-cost"]),
     )
-    response = response.choices[0].message.parsed
-    return response
+
+
+def _record_model_usage(
+    *,
+    task: str,
+    model: str,
+    response=None,
+    error: Exception | None = None,
+) -> None:
+    usage = getattr(response, "usage", None)
+    prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
+    completion_tokens = getattr(usage, "completion_tokens", 0) or 0
+    input_rate = float(os.getenv("MODEL_INPUT_COST_PER_MILLION", "0"))
+    output_rate = float(os.getenv("MODEL_OUTPUT_COST_PER_MILLION", "0"))
+    estimated_cost = (
+        prompt_tokens * input_rate + completion_tokens * output_rate
+    ) / 1_000_000
+    OperationsStore().record_model_usage(
+        task=task,
+        model=model,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        estimated_cost=estimated_cost,
+        status="FAILED" if error else "SUCCESS",
+        error_message=f"{type(error).__name__}: {error}" if error else None,
+    )
+
+
+def call_model(text, today, image_path: str | None = None):
+    user_content = [
+        {
+            "type": "text",
+            "text": f"Notice OCR text:\n{text or '[No OCR text available]'}",
+        }
+    ]
+    if image_path:
+        image_file = Path(image_path)
+        image_bytes = image_file.read_bytes()
+        mime_type = mimetypes.guess_type(image_file.name)[0] or "image/jpeg"
+        encoded_image = base64.b64encode(image_bytes).decode("ascii")
+        user_content.append(
+            {
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:{mime_type};base64,{encoded_image}"
+                },
+            }
+        )
+
+    last_error = None
+    for model in [MODEL, *MODEL_FALLBACKS]:
+        response = None
+        try:
+            response = client.chat.completions.create(
+                model=model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": system_prompt.format(today=today),
+                    },
+                    {"role": "user", "content": user_content},
+                ],
+                response_format={"type": "json_object"},
+            )
+            content = response.choices[0].message.content
+            if not content:
+                raise ValueError("Model returned an empty response")
+            cleaned_content = re.sub(
+                r"^```(?:json)?\s*|\s*```$", "", content.strip()
+            )
+            notice = Notice.model_validate_json(cleaned_content)
+            _record_model_usage(
+                task="notice_extraction", model=model, response=response
+            )
+            return notice
+        except Exception as error:
+            last_error = error
+            _record_model_usage(
+                task="notice_extraction",
+                model=model,
+                response=response,
+                error=error,
+            )
+            logger.warning(
+                "Notice extraction failed with model %s: %s",
+                model,
+                error,
+            )
+
+    raise RuntimeError(
+        f"Notice extraction failed for all configured models: {last_error}"
+    ) from last_error
+
+
+def validate_submission_date(value: str | None, processing_date: str) -> str | None:
+    if not value:
+        return value
+
+    try:
+        submitted = datetime.strptime(value, "%Y-%m-%d").date()
+        reference = datetime.strptime(processing_date, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+    delta_days = (submitted - reference).days
+    if delta_days > 366 * 5 or delta_days < -366 * 10:
+        return None
+    return submitted.isoformat()
 
 
 def extract_details(json_data: dict):
-    text = json_data.get("ocr_text", None)
-
-    if not text:
+    text = json_data.get("ocr_text")
+    image_path = json_data.get("notice_image_path")
+    if not text and not image_path:
         return
 
     today = json_data.get(
         "processing_date", datetime.now().strftime("%Y-%m-%d")
     )
     today = today.split("T")[0]
-    response = call_model(text, today)
+    response = call_model(text, today, image_path=image_path)
 
-    if not response:
-        print("Returning None")
-        return
-    
     if not response.NoticeInfo:
-        print("Returning None")
         return
 
-    response = response.NoticeInfo
+    notice_info = response.NoticeInfo
+    for field_name in NoticeData.model_fields:
+        if field_name != "field_confidence":
+            notice_info.field_confidence.setdefault(field_name, None)
+    extracted = notice_info.model_dump()
+    extracted["id"] = json_data.get("id")
+    extracted["publishing_date"] = today
 
-    notice = {"id": json_data["id"]}
-    
-    notice["public_entity_name"] = response.public_entity_name
-    
-    # notice["publishing_date"] = (
-    #     response.publishing_date if response.publishing_date else today
-    # )
-    notice["publishing_date"] = today
+    if notice_info.submission_date:
+        validated_date = validate_submission_date(
+            notice_info.submission_date, today
+        )
+        if validated_date is None:
+            extracted["field_confidence"]["submission_date"] = 0.0
+        extracted["submission_date"] = validated_date
 
-    if response.submission_date:
-        if re.match(r"^\d{4}-\d{2}-\d{2}$", response.submission_date):
-            notice["submission_date"] = response.submission_date
-        else:
-            notice["submission_date"] = None
-    else:
-        notice["submission_date"] = None
+    if not json_data.get("id"):
+        return extracted
 
-    # notice["submission_date"] = (
-    #     response.publishing_date if response.publishing_date else None
-    # )
-    
-    notice["project_category"] = (
-        project_category_df[
-            project_category_df["label"].isin(response.project_categories)
-        ]
-    ).to_json(orient="records")
-    notice["work_locations"] = response.work_locations
-    notice["notice_category"] = next(
-        iter(
-            notice_category_df.loc[
-                notice_category_df.label == response.notice_category, "id"
+    try:
+        (
+            project_category_df,
+            notice_category_df,
+            estimated_cost_df,
+        ) = load_dimensions()
+    except requests.RequestException as error:
+        logger.warning(
+            "Extracted fields were not persisted because the dimension API "
+            "is unavailable: %s",
+            error,
+        )
+        extracted["persistence_error"] = str(error)
+        return extracted
+
+    notice = {
+        **extracted,
+        "project_category": (
+            project_category_df[
+                project_category_df["label"].isin(notice_info.project_categories)
             ]
-        ),
-        None,
-    )
-    notice["bidfee"] = estimated_cost_df[
-        estimated_cost_df["bidfee"].isin(response.bidfee)
-    ]["id"].to_list()
-
-    notice["district"] = response.district
-
-    notice["works"] = response.model_dump().get("works", [])
+        ).to_json(orient="records")
+        if "label" in project_category_df
+        else "[]",
+        "notice_category": next(
+            iter(
+                notice_category_df.loc[
+                    notice_category_df.label == notice_info.notice_category,
+                    "id",
+                ]
+            ),
+            None,
+        )
+        if {"label", "id"}.issubset(notice_category_df.columns)
+        else None,
+        "bidfee": estimated_cost_df[
+            estimated_cost_df["bidfee"].isin(notice_info.bidfee)
+        ]["id"].to_list()
+        if {"bidfee", "id"}.issubset(estimated_cost_df.columns)
+        else [],
+    }
 
     try:
         asyncio.run(update_notice_core(notice))
-        # requests.post("", json=notice).raise_for_status()
-    except:
-        print("Unable to update notice")
+    except Exception as error:
+        logger.exception("Unable to persist extracted notice fields")
+        notice["persistence_error"] = str(error)
 
     return notice
 

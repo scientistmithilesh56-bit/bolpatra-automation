@@ -1,6 +1,4 @@
-import json
 import logging
-import traceback
 from datetime import datetime
 from pathlib import Path
 
@@ -23,6 +21,11 @@ logger = logging.getLogger("backend")
 
 
 def extract_rect(img, resize_factor=1):
+    if img is None or img.size == 0:
+        raise ValueError("Page image could not be decoded")
+    if resize_factor <= 0:
+        raise ValueError("resize_factor must be greater than zero")
+
     h, w, _ = img.shape
     img = cv2.resize(img, (int(w * resize_factor), int(h * resize_factor)))
     nh, nw, _ = img.shape
@@ -33,6 +36,8 @@ def extract_rect(img, resize_factor=1):
     contours, hierarchy = cv2.findContours(
         thresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE
     )
+    if hierarchy is None:
+        return []
     rectangles = []
 
     for idx, (contour, hier) in enumerate(zip(contours, hierarchy[0])):
@@ -195,40 +200,27 @@ def extract_notices(
     dest_path = page_path.parent.parent.parent / "notices"
     dest_path.mkdir(exist_ok=True)
 
-    try:
-        img = cv2.imread(str(page_path))
-        images, marked_img = extract_ROI(img)
-        # images, marked_img = extract_ROI(img)
+    img = cv2.imread(str(page_path))
+    if img is None:
+        raise FileNotFoundError(f"Unable to read page image: {page_path}")
+    images, marked_img = extract_ROI(img)
 
-        # # Save the marked page
-        if marked_page_path:
-            print(f"Writting to {marked_page_path}")
-            cv2.imwrite(str(marked_page_path), marked_img)
+    if marked_page_path and not cv2.imwrite(str(marked_page_path), marked_img):
+        raise OSError(f"Unable to save marked page image: {marked_page_path}")
 
-        page_id = page_path.stem
-        relative_dest_path = dest_path.relative_to("/data")
+    page_id = page_path.stem
+    relative_dest_path = dest_path.relative_to("/data")
+    all_notices_path = []
 
-        all_notices_path = []
+    for idx, image in enumerate(images, start=1):
+        notice_path = str(dest_path / f"{page_id}_{idx}.jpg")
+        if not cv2.imwrite(notice_path, image["img"]):
+            raise OSError(f"Unable to save detected notice: {notice_path}")
 
-        for idx, image in enumerate(images, start=1):
-            data = {
-                "image_path": str(relative_dest_path / f"{page_id}_{idx}.jpg"),
-            }
-            notice_path = str(dest_path / f"{page_id}_{idx}.jpg")
-            cv2.imwrite(notice_path, image["img"])
+        image.pop("img")
+        image["image_path"] = str(relative_dest_path / f"{page_id}_{idx}.jpg")
+        image["notice_image_path"] = notice_path
+        all_notices_path.append(image)
 
-            image.pop("img")
-            image["notice_image_path"] = notice_path
-
-            all_notices_path.append(image)
-
-        logger.info(
-            f"Extracted {len(all_notices_path)} notices from {page_id}"
-        )
-        return all_notices_path
-
-    except Exception as e:
-        logger.error(
-            f"Error in extracting notice: {e} \n {traceback.format_exc()}"
-        )
-        return []
+    logger.info("Extracted %s notices from %s", len(all_notices_path), page_id)
+    return all_notices_path

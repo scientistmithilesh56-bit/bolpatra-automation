@@ -83,6 +83,11 @@ pg = st.navigation(
             title="Crop notice",
             icon=":material/crop:",
         ),
+        st.Page(
+            "pages/source_management.py",
+            title="Source management",
+            icon=":material/settings_input_antenna:",
+        ),
         # st.Page("pages/upload_notices.py", title="Upload Notices", default=False),
     ]
 )

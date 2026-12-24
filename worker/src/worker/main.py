@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import traceback
 from datetime import datetime
@@ -7,11 +8,28 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 import httpx
-from worker.routers import db_router, ai_router
+from worker.routers import ai_router, db_router, operations_router
+from worker.routers.operations import close_executor, scheduled_scraper_loop
 
 app = FastAPI()
 app.include_router(db_router)
 app.include_router(ai_router)
+app.include_router(operations_router)
+
+
+@app.on_event("startup")
+async def start_operations_scheduler():
+    app.state.operations_scheduler = asyncio.create_task(
+        scheduled_scraper_loop()
+    )
+
+
+@app.on_event("shutdown")
+async def stop_operations_scheduler():
+    task = getattr(app.state, "operations_scheduler", None)
+    if task is not None:
+        task.cancel()
+    close_executor()
 
 date = datetime.now().strftime("%Y-%m-%d")
 log_dir = Path("/data/logs/backend")

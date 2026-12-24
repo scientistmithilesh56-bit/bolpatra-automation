@@ -254,12 +254,67 @@ def display_notice(notice, pid):
     col1, col2 = st.columns([2, 1])
 
     col1.image(f"{notice['notice_image_path']}", width="stretch")
+    with col1.expander("OCR source text"):
+        st.text(notice.get("ocr_text") or "No OCR text is available.")
 
     validators = [False for _ in range(6)]
 
     with col2:
         st.write("Notice Information:")
         # st.write(notice)
+
+        ocr_confidence = notice.get("ocr_confidence")
+        if isinstance(ocr_confidence, (int, float)):
+            st.metric("OCR confidence", f"{ocr_confidence:.0%}")
+            if ocr_confidence < 0.7:
+                st.warning("OCR confidence is low. Verify the extracted text.")
+
+        field_confidence = notice.get("field_confidence")
+        if isinstance(field_confidence, dict) and field_confidence:
+            uncertain_fields = [
+                f"{field}: {confidence:.0%}"
+                for field, confidence in field_confidence.items()
+                if isinstance(confidence, (int, float)) and confidence < 0.7
+            ]
+            unscored_fields = [
+                field
+                for field, confidence in field_confidence.items()
+                if not isinstance(confidence, (int, float))
+            ]
+            if uncertain_fields:
+                st.warning(
+                    "Review uncertain fields: " + ", ".join(uncertain_fields)
+                )
+            if unscored_fields:
+                st.info(
+                    "Confidence not supplied for: "
+                    + ", ".join(unscored_fields)
+                )
+
+        with st.expander("AI extraction details"):
+            eligibility_items = notice.get("eligibility_criteria") or []
+            if isinstance(eligibility_items, str):
+                eligibility_items = [eligibility_items]
+            bid_security = st.text_input(
+                "Bid security",
+                value=notice.get("bid_security") or "",
+                key=f"{notice['id']}_bid_security",
+            )
+            summary = st.text_area(
+                "Notice summary",
+                value=notice.get("summary") or "",
+                key=f"{notice['id']}_summary",
+            )
+            translated_text = st.text_area(
+                "English translation",
+                value=notice.get("translated_text") or "",
+                key=f"{notice['id']}_translated_text",
+            )
+            eligibility_text = st.text_area(
+                "Eligibility criteria (one item per line)",
+                value="\n".join(str(item) for item in eligibility_items),
+                key=f"{notice['id']}_eligibility_criteria",
+            )
 
         mark_notice = st.checkbox(
             "Mark Notice",
@@ -573,6 +628,14 @@ def display_notice(notice, pid):
     # )
 
     notice["district"] = district
+    notice["bid_security"] = bid_security
+    notice["summary"] = summary
+    notice["translated_text"] = translated_text
+    notice["eligibility_criteria"] = [
+        item.strip()
+        for item in eligibility_text.splitlines()
+        if item.strip()
+    ]
 
     # notice["estimated_cost"] = nestimated_cost
     if notice_category in [

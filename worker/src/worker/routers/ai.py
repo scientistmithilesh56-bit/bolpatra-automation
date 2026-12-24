@@ -35,7 +35,9 @@ def scrap(data: dict):
         return {"pdf_file_path": pdf_path, "status_code": 200}
     except Exception as e:
         logger.exception(f"Error in /scrap:\n{traceback.format_exc()}")
-        return HTTPException(status_code=500, detail=traceback.format_exc())
+        raise HTTPException(
+            status_code=500, detail=traceback.format_exc()
+        ) from e
 
 
 @router.post("/pages-from-pdf")
@@ -47,7 +49,9 @@ def pdf_to_pages(data: dict):
         return {"all_pages_paths": pages_paths, "status_code": 200}
     except Exception as e:
         logger.exception(f"Error in /pdf-to-pages:\n{traceback.format_exc()}")
-        return HTTPException(status_code=500, detail=traceback.format_exc())
+        raise HTTPException(
+            status_code=500, detail=traceback.format_exc()
+        ) from e
 
 
 @router.post("/notice-from-page")
@@ -62,7 +66,9 @@ def get_notice_from_page(data: dict):
         logger.exception(
             f"Error in /notice-from-page:\n{traceback.format_exc()}"
         )
-        return HTTPException(status_code=500, detail=traceback.format_exc())
+        raise HTTPException(
+            status_code=500, detail=traceback.format_exc()
+        ) from e
 
 
 @router.post("/ocr")
@@ -76,7 +82,9 @@ def apply_ocr(data: dict):
         return {"data": ocr_data, "status_code": 200}
     except Exception as e:
         logger.exception(f"Error in /ocr:\n{traceback.format_exc()}")
-        return HTTPException(status_code=500, detail=traceback.format_exc())
+        raise HTTPException(
+            status_code=500, detail=traceback.format_exc()
+        ) from e
 
 
 @router.post("/llm")
@@ -92,4 +100,6 @@ def apply_llm(data: dict):
         logger.exception(f":\n{traceback.format_exc()}")
         print(f"Error at /llm {data = }")
         print(f":\n{traceback.format_exc()}")
-        return HTTPException(status_code=500, detail=traceback.format_exc())
+        raise HTTPException(
+            status_code=500, detail=traceback.format_exc()
+        ) from e
