@@ -7,3 +7,4 @@ __pycache__/
 *.log
 *.jpeg
 *.sqlite3
+**/secrets.toml

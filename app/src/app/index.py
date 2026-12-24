@@ -1,4 +1,7 @@
+import os
+
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
 st.set_page_config(
     page_title="Bolpatra | Notice operations",
@@ -6,6 +9,13 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+try:
+    worker_url = st.secrets.get("WORKER_URL")
+except StreamlitSecretNotFoundError:
+    worker_url = None
+if worker_url:
+    os.environ.setdefault("WORKER_URL", str(worker_url).rstrip("/"))
 
 st.markdown(
     """

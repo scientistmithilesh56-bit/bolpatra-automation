@@ -13,3 +13,19 @@ Vision-based extraction uses an OpenAI-compatible local model endpoint. The
 defaults target Ollama at `http://localhost:11434/v1` with
 `qwen2.5vl:3b`. Pull that model into Ollama before using AI extraction; source
 management is independent of the vision model.
+
+## Streamlit Community Cloud
+
+The UI entry point is `app/src/app/index.py`. The root `requirements.txt`
+installs the app package and its dependencies. In the Streamlit app's Secrets
+settings, set:
+
+```toml
+WORKER_URL = "https://your-worker-host.example/api/v1"
+```
+
+The worker API must be hosted separately and reachable over HTTPS; `localhost`
+in Streamlit Cloud refers to the Streamlit app container, not your worker.
+Deploy the worker and its required services (including persistent storage for
+the operations database) before expecting dashboard actions to work. Protect
+the public worker endpoint with an access-control layer before exposing it.
